@@ -19,7 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
-          [[ "$version" = "0.5.8" ]] || { echo "Expected 0.5.8, got $version" >&2; exit 1; }
+          [[ "$version" = "0.5.9" ]] || { echo "Expected 0.5.9, got $version" >&2; exit 1; }
           echo "Validated version: v${version}"
 
   publish:

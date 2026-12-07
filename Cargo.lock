@@ -2779,7 +2779,7 @@ dependencies = [
 
 [[package]]
 name = "print-creator"
-version = "0.5.9"
+version = "0.5.10"
 dependencies = [
  "ab_glyph",
  "anyhow",
