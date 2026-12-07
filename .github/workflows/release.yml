@@ -1,6 +1,5 @@
 name: Publish Linux release
 
-# Tags are built and published together; normal branch CI is not duplicated.
 on:
   push:
     tags:
@@ -133,25 +132,25 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          cat >> /tmp/release-extra-notes.md <<'EOF'
-
----
-
-## Distribution channels
-
-**GitHub Release (this page):** Standalone Flatpak bundles, AppImage, and ELF binaries.
-These are static files and **do not auto-update**. Download a new release to upgrade.
-
-**AetherPak Flatpak repository:** Signed, automatically updatable Flatpak packages.
-Install once, then `flatpak update` keeps you current:
-
-```bash
-flatpak install --user https://neural-smith.github.io/flatpak-repo/org.neural_smith.PrintCreator.flatpakref
-flatpak update --user org.neural_smith.PrintCreator
-```
-
-Web editor: https://neural-smith.github.io/print-creator/
-EOF
+          {
+            echo ""
+            echo "---"
+            echo ""
+            echo "## Distribution channels"
+            echo ""
+            echo "**GitHub Release (this page):** Standalone Flatpak bundles, AppImage, and ELF binaries."
+            echo "These are static files and **do not auto-update**. Download a new release to upgrade."
+            echo ""
+            echo "**AetherPak Flatpak repository:** Signed, automatically updatable Flatpak packages."
+            echo "Install once, then \`flatpak update\` keeps you current:"
+            echo ""
+            echo "\`\`\`bash"
+            echo "flatpak install --user https://neural-smith.github.io/flatpak-repo/org.neural_smith.PrintCreator.flatpakref"
+            echo "flatpak update --user org.neural_smith.PrintCreator"
+            echo "\`\`\`"
+            echo ""
+            echo "Web editor: https://neural-smith.github.io/print-creator/"
+          } >> /tmp/release-extra-notes.md
           gh release edit "$RELEASE_TAG" \
             --notes-file /tmp/release-extra-notes.md
           echo "Appended auto-update note to $RELEASE_TAG"

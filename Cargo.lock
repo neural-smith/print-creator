@@ -2802,7 +2802,7 @@ dependencies = [
 
 [[package]]
 name = "print-creator"
-version = "0.5.18"
+version = "0.5.19"
 dependencies = [
  "ab_glyph",
  "anyhow",
@@ -3077,7 +3077,7 @@ dependencies = [
 
 [[package]]
 name = "redox_syscall"
-version = "0.5.18"
+version = "0.5.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d"
 dependencies = [
