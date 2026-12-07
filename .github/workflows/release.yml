@@ -17,22 +17,21 @@ jobs:
   validate-tag:
     name: Validate release tag
     runs-on: ubuntu-24.04
-    container: node:20-alpine
     steps:
       - uses: actions/checkout@v4
       - name: Match tag to Cargo.toml version
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        shell: sh
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
-          [ -n "$version" ] || { echo 'Could not read Cargo.toml version' >&2; exit 1; }
-          [ -s Cargo.lock ] || { echo 'Commit Cargo.lock before publishing a tagged release.' >&2; exit 1; }
-          [ "$RELEASE_TAG" = "v${version}" ] || {
+          [[ -n "$version" ]] || { echo 'Could not read Cargo.toml version' >&2; exit 1; }
+          [[ -s Cargo.lock ]] || { echo 'Commit Cargo.lock before publishing a tagged release.' >&2; exit 1; }
+          if [[ "$RELEASE_TAG" != "v${version}" ]]; then
             echo "Tag ${RELEASE_TAG} does not match Cargo.toml version v${version}" >&2
             exit 1
-          }
+          fi
           echo "Validated version: ${RELEASE_TAG}"
 
   build-linux:
@@ -172,7 +171,6 @@ EOF
     name: Notify flatpak-repo of new release
     needs: publish
     runs-on: ubuntu-24.04
-    container: node:20-alpine
     permissions:
       contents: read
     steps:
@@ -185,9 +183,9 @@ EOF
 
       - name: Compute bundle URLs and SHA256 hashes
         id: hashes
-        shell: sh
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           VERSION="${{ github.ref_name }}"
           VERSION="${VERSION#v}"
 
@@ -206,9 +204,9 @@ EOF
       - name: Send repository_dispatch to flatpak-repo
         env:
           FLATPAK_REPO_PAT: ${{ secrets.FLATPAK_REPO_PAT }}
-        shell: sh
+        shell: bash
         run: |
-          set -eu
+          set -euo pipefail
           curl -s -X POST "https://api.github.com/repos/neural-smith/flatpak-repo/dispatches" \
             -H "Authorization: Bearer ${FLATPAK_REPO_PAT}" \
             -H "Accept: application/vnd.github+json" \
