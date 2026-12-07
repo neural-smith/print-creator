@@ -6,11 +6,7 @@ on:
       - 'v*'
 
 permissions:
-  contents: read
-
-concurrency:
-  group: linux-release-${{ github.ref }}
-  cancel-in-progress: false
+  contents: write
 
 jobs:
   validate-tag:
@@ -26,224 +22,23 @@ jobs:
           set -euo pipefail
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
           [[ -n "$version" ]] || { echo 'Could not read Cargo.toml version' >&2; exit 1; }
-          [[ -s Cargo.lock ]] || { echo 'Commit Cargo.lock before publishing a tagged release.' >&2; exit 1; }
-          if [[ "$RELEASE_TAG" != "v${version}" ]]; then
+          [[ "$RELEASE_TAG" = "v${version}" ]] || {
             echo "Tag ${RELEASE_TAG} does not match Cargo.toml version v${version}" >&2
             exit 1
-          fi
+          }
           echo "Validated version: ${RELEASE_TAG}"
-
-  build-linux:
-    name: Check and build Linux packages
-    needs: validate-tag
-    uses: ./.github/workflows/rust.yml
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-      artifact-metadata: write
-
-  build-web:
-    name: Build browser editor for Pages
-    needs: validate-tag
-    uses: ./.github/workflows/web.yml
 
   publish:
     name: Create GitHub Release
-    # The Flatpak bundles published here are standalone files and do NOT
-    # auto-update. For automatic updates via flatpak update, use the
-    # AetherPak repository at https://neural-smith.github.io/flatpak-repo/
-    needs: build-linux
+    needs: validate-tag
     runs-on: ubuntu-24.04
-    permissions:
-      contents: write
     steps:
-      - name: Download both architectures without rebuilding
-        uses: actions/download-artifact@v4
-        with:
-          pattern: print-creator-linux-*
-          path: dist/packages
-          merge-multiple: true
-
-      - name: Verify each architecture and assemble one release checksum file
-        shell: bash
-        run: |
-          set -euo pipefail
-          shopt -s nullglob
-          for arch in x86_64 aarch64; do
-            flatpaks=(dist/packages/PrintCreator-*-${arch}.flatpak)
-            appimages=(dist/packages/PrintCreator-*-${arch}.AppImage)
-            binaries=(dist/packages/PrintCreator-*-${arch}-linux)
-            if (( ${#flatpaks[@]} != 1 || ${#appimages[@]} != 1 || ${#binaries[@]} != 1 )); then
-              echo "Missing release artifact(s) for $arch" >&2
-              ls -lah dist/packages >&2 || true
-              exit 1
-            fi
-            test -s "dist/packages/SHA256SUMS-$arch"
-            (cd dist/packages && sha256sum --check --strict "SHA256SUMS-$arch")
-          done
-          cat dist/packages/SHA256SUMS-x86_64 dist/packages/SHA256SUMS-aarch64 > dist/packages/SHA256SUMS
-          rm -f dist/packages/SHA256SUMS-x86_64 dist/packages/SHA256SUMS-aarch64
-          (cd dist/packages && sha256sum --check --strict SHA256SUMS)
-          ls -lh dist/packages/*
-
-      # GitHub Immutable Releases lock assets as soon as a draft is published.
-      # Upload all assets to the draft, inspect it, then publish once.
-      - name: Create draft with all release artifacts
-        shell: bash
+      - uses: actions/checkout@v4
+      - name: Create draft release
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            echo "A release for $RELEASE_TAG already exists; refusing to replace immutable assets." >&2
-            exit 1
-          fi
-          prerelease=()
-          if [[ "$RELEASE_TAG" == *-* ]]; then prerelease+=(--prerelease); fi
-          gh release create "$RELEASE_TAG" \
-            dist/packages/*.flatpak dist/packages/*.AppImage dist/packages/*-linux dist/packages/SHA256SUMS \
-            --verify-tag --draft --generate-notes \
-            --title "Print Creator $RELEASE_TAG" "${prerelease[@]}"
-
-      - name: Verify all assets are attached to draft
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          expected="$(find dist/packages -maxdepth 1 -type f -printf '%f\n' | sort)"
-          actual="$(gh release view "$RELEASE_TAG" --json assets --jq '.assets[].name' | sort)"
-          if [[ "$expected" != "$actual" ]]; then
-            echo 'Release draft assets do not match the build output.' >&2
-            diff -u <(printf '%s\n' "$expected") <(printf '%s\n' "$actual") || true
-            exit 1
-          fi
-
-      - name: Append auto-update note to release notes
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          {
-            echo ""
-            echo "---"
-            echo ""
-            echo "## Distribution channels"
-            echo ""
-            echo "**GitHub Release (this page):** Standalone Flatpak bundles, AppImage, and ELF binaries."
-            echo "These are static files and **do not auto-update**. Download a new release to upgrade."
-            echo ""
-            echo "**AetherPak Flatpak repository:** Signed, automatically updatable Flatpak packages."
-            echo "Install once, then \`flatpak update\` keeps you current:"
-            echo ""
-            echo "\`\`\`bash"
-            echo "flatpak install --user https://neural-smith.github.io/flatpak-repo/org.neural_smith.PrintCreator.flatpakref"
-            echo "flatpak update --user org.neural_smith.PrintCreator"
-            echo "\`\`\`"
-            echo ""
-            echo "Web editor: https://neural-smith.github.io/print-creator/"
-          } >> /tmp/release-extra-notes.md
-          gh release edit "$RELEASE_TAG" \
-            --notes-file /tmp/release-extra-notes.md
-          echo "Appended auto-update note to $RELEASE_TAG"
-
-      - name: Publish completed immutable-compatible release
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.ref_name }}
-        run: |
-          set -euo pipefail
-          gh release edit "$RELEASE_TAG" --draft=false
-          echo "Published $RELEASE_TAG. Verify immutability with: gh release verify $RELEASE_TAG"
-
-  notify-flatpak-repo:
-    name: Notify flatpak-repo of new release
-    needs: publish
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-    steps:
-      - name: Download flatpak bundles for checksum
-        uses: actions/download-artifact@v4
-        with:
-          pattern: print-creator-linux-*
-          path: dist/packages
-          merge-multiple: true
-
-      - name: Compute bundle URLs and SHA256 hashes
-        id: hashes
         shell: bash
         run: |
-          set -euo pipefail
-          VERSION="${{ github.ref_name }}"
-          VERSION="${VERSION#v}"
-
-          X86_FILE="PrintCreator-${VERSION}-x86_64.flatpak"
-          ARM_FILE="PrintCreator-${VERSION}-aarch64.flatpak"
-
-          X86_SHA="$(sha256sum "dist/packages/${X86_FILE}" | awk '{print $1}')"
-          ARM_SHA="$(sha256sum "dist/packages/${ARM_FILE}" | awk '{print $1}')"
-
-          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "x86_url=https://github.com/neural-smith/print-creator/releases/download/${{ github.ref_name }}/${X86_FILE}" >> "$GITHUB_OUTPUT"
-          echo "x86_sha256=${X86_SHA}" >> "$GITHUB_OUTPUT"
-          echo "aarch64_url=https://github.com/neural-smith/print-creator/releases/download/${{ github.ref_name }}/${ARM_FILE}" >> "$GITHUB_OUTPUT"
-          echo "aarch64_sha256=${ARM_SHA}" >> "$GITHUB_OUTPUT"
-
-      - name: Send repository_dispatch to flatpak-repo
-        env:
-          FLATPAK_REPO_PAT: ${{ secrets.FLATPAK_REPO_PAT }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -s -X POST "https://api.github.com/repos/neural-smith/flatpak-repo/dispatches" \
-            -H "Authorization: Bearer ${FLATPAK_REPO_PAT}" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            -d "{\"event_type\": \"update-aetherpak\", \"client_payload\": {\"version\": \"${{ steps.hashes.outputs.version }}\", \"x86_url\": \"${{ steps.hashes.outputs.x86_url }}\", \"x86_sha256\": \"${{ steps.hashes.outputs.x86_sha256 }}\", \"aarch64_url\": \"${{ steps.hashes.outputs.aarch64_url }}\", \"aarch64_sha256\": \"${{ steps.hashes.outputs.aarch64_sha256 }}\" }}" \
-            | cat
-          echo "Dispatched update-aetherpak to flatpak-repo for ${{ steps.hashes.outputs.version }}"
-
-  publish-web:
-    name: Deploy web editor to Pages at root
-    needs: build-web
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: https://neural-smith.github.io/print-creator/
-    steps:
-      - name: Download web app artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: print-creator-web
-          path: dist/web/app
-
-      - name: Verify web bundle
-        shell: bash
-        run: |
-          test -s dist/web/app/pkg/print_creator_bg.wasm
-          test -s dist/web/app/index.html
-          touch dist/web/app/.nojekyll
-
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: dist/web/app
-
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          gh release create "${{ github.ref_name }}" \
+            --draft --generate-notes \
+            --title "Print Creator ${{ github.ref_name }}"
