@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<component type="desktop-application">
+  <id>@APP_ID@</id>
+  <name>@APP_NAME@</name>
+  <summary>Arrange photographs for printing and PDF export</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>@LICENSE_XML@</project_license>
+  <developer_name>@AUTHOR_XML@</developer_name>
+  <developer id="neural-smith">
+    <name>neural-smith</name>
+    <url>https://github.com/neural-smith</url>
+  </developer>
+  <description>
+    <p>Print Creator is a standalone photo print-layout application with PDF export and digiKam-compatible layouts. Arrange images with grids and digiKam-style print templates, adjust rotation and cropping, add captions, and export high-quality multipage PDFs or page images. No digiKam library, photo database, Qt, or KDE installation is needed.</p>
+    <p>Features include A-series and Letter paper sizes, custom dimensions, adaptive layouts, 63 bundled digiKam-style templates, lossless PDF embedding at source pixel resolution, CUPS printing, and a scriptable CLI with gui, quick, render and list-templates subcommands.</p>
+  </description>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Print Creator main window arranging photos on an A4 grid</caption>
+    </screenshot>
+  </screenshots>
+  <urls>
+    <url type="homepage">https://github.com/neural-smith/print-creator</url>
+    <url type="bugtracker">https://github.com/neural-smith/print-creator/issues</url>
+    <url type="help">https://github.com/neural-smith/print-creator/wiki</url>
+  </urls>
+  <keywords>
+    <keyword>print</keyword>
+    <keyword>photo</keyword>
+    <keyword>layout</keyword>
+    <keyword>pdf</keyword>
+    <keyword>digiKam</keyword>
+    <keyword>photography</keyword>
+  </keywords>
+  <launchable type="desktop-id">@APP_ID@.desktop</launchable>
+  <categories>
+    <category>Graphics</category>
+    <category>Photography</category>
+    <category>Printing</category>
+  </categories>
+  <content_rating type="oars-1.1">
+    <content_attribute id="violence">none</content_attribute>
+    <content_attribute id="bad-language">none</content_attribute>
+    <content_attribute id="fear">none</content_attribute>
+    <content_attribute id="sex">none</content_attribute>
+    <content_attribute id="social">none</content_attribute>
+    <content_attribute id="drugs">none</content_attribute>
+  </content_rating>
+  <provides>
+    <binary>@BIN_NAME@</binary>
+    <mediatype>application/pdf</mediatype>
+    <mediatype>image/jpeg</mediatype>
+    <mediatype>image/png</mediatype>
+    <mediatype>image/tiff</mediatype>
+    <mediatype>image/webp</mediatype>
+    <mediatype>image/bmp</mediatype>
+  </provides>
+</component>
