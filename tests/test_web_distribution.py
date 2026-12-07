@@ -28,15 +28,25 @@ class WebDistributionTests(unittest.TestCase):
         self.assertIn('thread_local!', asset)
         self.assertNotIn('std::fs::write', asset)
 
-    def test_pages_keeps_signed_repository_and_web_subdirectory(self):
+    def test_pages_deploys_web_editor_at_root(self):
         release = (ROOT / '.github/workflows/release.yml').read_text()
         self.assertIn('download-artifact@v4', release)
         self.assertIn('name: print-creator-web', release)
-        self.assertIn('"$PAGES_WORKTREE/app"', release)
-        self.assertIn('bash ./scripts/update-flatpak-pages.sh', release)
+        self.assertIn('publish-web', release)
+        self.assertIn('https://neural-smith.github.io/print-creator/', release)
         root_page = (ROOT / 'scripts/generate-flatpak-pages.py').read_text()
         self.assertIn('href="app/"', root_page)
         self.assertTrue((ROOT / 'web/site/sw.js').exists())
+
+    def test_avoids_stale_namespaces_and_build_products(self):
+        for dir in ('src','web','packaging','scripts'):
+            for file in (ROOT / dir).rglob('*'):
+                if file.suffix in ('.rs','.sh','.js','.html','.py','.toml','.json','.yml'):
+                    content = file.read_text(errors='ignore')
+                    self.assertNotIn('fptbb', content, file)
+        ignore = (ROOT / '.gitignore').read_text()
+        self.assertIn('/dist/', ignore)
+        self.assertIn('/pkg/', ignore)
 
 if __name__ == '__main__':
     unittest.main()

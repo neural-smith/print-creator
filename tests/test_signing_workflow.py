@@ -1,4 +1,4 @@
-"""Static contract checks for the Flatpak signing key workflow."""
+"""Static contract checks for the Flatpak repository notification workflow."""
 from pathlib import Path
 import unittest
 
@@ -6,11 +6,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class TestSigningWorkflow(unittest.TestCase):
-    def test_armored_secret_is_preferred(self):
+    def test_flatpak_repo_pat_is_configured(self):
         workflow = (ROOT / ".github/workflows/release.yml").read_text()
-        self.assertIn("secrets.FLATPAK_SIGNING_KEY }}", workflow)
-        self.assertIn("secrets.FLATPAK_SIGNING_KEY_B64 }}", workflow)
-        self.assertIn("bash ./scripts/import-flatpak-signing-key.sh", workflow)
+        self.assertIn("secrets.FLATPAK_REPO_PAT }}", workflow)
+        self.assertIn("repository_dispatch", workflow)
+        self.assertIn("update-aetherpak", workflow)
 
     def test_import_is_validated_before_gpg_import(self):
         source = (ROOT / "scripts/import-flatpak-signing-key.sh").read_text()

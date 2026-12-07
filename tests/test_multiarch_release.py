@@ -11,13 +11,13 @@ class MultiarchContract(unittest.TestCase):
         self.assertEqual(ci.count('bash ./scripts/build-all.sh'), 1)
         self.assertIn('print-creator-flatpak-ostree-${{ matrix.variant.arch }}', ci)
         self.assertIn('SHA256SUMS-$(uname -m)', ci)
-    def test_publisher_combines_refs_and_checksums(self):
+    def test_publisher_notifies_flatpak_repo(self):
         release = (ROOT/'.github/workflows/release.yml').read_text()
         self.assertIn('pattern: print-creator-linux-*',release)
-        self.assertIn('pattern: print-creator-flatpak-ostree-*',release)
+        self.assertIn('notify-flatpak-repo', release)
+        self.assertIn('repository_dispatch', release)
         self.assertIn('SHA256SUMS-aarch64',release)
         self.assertIn('SHA256SUMS-x86_64',release)
-        self.assertIn('aarch64:$BUILT_REPO_AARCH64',release)
         pub = (ROOT/'scripts/update-flatpak-pages.sh').read_text()
         self.assertIn('SOURCES+=("$@")',pub)
         self.assertIn('flatpak build-sign',pub)
