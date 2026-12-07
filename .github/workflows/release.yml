@@ -47,161 +47,13 @@ jobs:
   build-web:
     name: Build browser editor for Pages
     needs: validate-tag
-    if: ${{ vars.FLATPAK_PAGES_ENABLED == 'true' }}
     uses: ./.github/workflows/web.yml
-
-  publish-flatpak-pages:
-    name: Publish signed Flatpak remote and web editor on GitHub Pages
-    needs: [build-linux, build-web]
-    # Opt-in so the existing immutable release workflow keeps working until
-    # Pages and its dedicated GPG key have been explicitly configured.
-    if: ${{ vars.FLATPAK_PAGES_ENABLED == 'true' }}
-    runs-on: ubuntu-24.04
-    concurrency:
-      group: print-creator-flatpak-pages
-      cancel-in-progress: false
-    permissions:
-      contents: write
-      pages: write
-      id-token: write
-    # Settings > Environments > github-pages must explicitly allow Tag: v*.
-    # GitHub rejects tag-triggered Pages deployments before any step executes
-    # unless the environment's deployment branches/tags rules permit them.
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Install OSTree repository utilities
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y flatpak ostree gnupg
-      - name: Download the already-built release Flatpak
-        uses: actions/download-artifact@v4
-        with:
-          name: print-creator-linux-x86_64
-          path: dist/packages
-      - name: Verify Flatpak checksum and set repository URL
-        id: repo_url
-        shell: bash
-        run: |
-          set -euo pipefail
-          (cd dist/packages && sha256sum --check --strict SHA256SUMS-x86_64)
-          owner="${GITHUB_REPOSITORY%%/*}"
-          repository="${GITHUB_REPOSITORY#*/}"
-          owner="${owner,,}"
-          if [[ "${repository,,}" == "${owner}.github.io" ]]; then
-            default_url="https://${owner}.github.io/"
-          else
-            default_url="https://${owner}.github.io/${repository}/"
-          fi
-          # Set this repository variable only if you use a GitHub Pages custom domain.
-          url="${FLATPAK_PAGES_URL:-$default_url}"
-          [[ "$url" == https://* ]] || { echo 'Flatpak repository URL must use HTTPS' >&2; exit 1; }
-          echo "url=${url%/}/" >> "$GITHUB_OUTPUT"
-        env:
-          FLATPAK_PAGES_URL: ${{ vars.FLATPAK_PAGES_URL }}
-      - name: Download both prebuilt Flatpak OSTree repositories
-        uses: actions/download-artifact@v4
-        with:
-          pattern: print-creator-flatpak-ostree-*
-          path: dist/built-flatpak
-          merge-multiple: false
-      - name: Restore both native Flatpak build repositories
-        shell: bash
-        run: |
-          set -euo pipefail
-          for arch in x86_64 aarch64; do
-            archive="dist/built-flatpak/print-creator-flatpak-ostree-${arch}/flatpak-ostree-repo.tar.gz"
-            test -s "$archive"
-            source_repo="${RUNNER_TEMP}/print-creator-built-${arch}"
-            mkdir -p "$source_repo"
-            tar -xzf "$archive" -C "$source_repo"
-            test -s "$source_repo/config"
-            ostree --repo="$source_repo" rev-parse "app/org.neural_smith.PrintCreator/${arch}/master"
-            case "$arch" in
-              x86_64) echo "BUILT_REPO_X86_64=$source_repo" >> "$GITHUB_ENV" ;;
-              aarch64) echo "BUILT_REPO_AARCH64=$source_repo" >> "$GITHUB_ENV" ;;
-            esac
-          done
-      - name: Import dedicated Flatpak signing key
-        env:
-          # Prefer ASCII armor: no extra Base64 encoding or padding to break.
-          FLATPAK_SIGNING_KEY: ${{ secrets.FLATPAK_SIGNING_KEY }}
-          # Legacy secret remains supported for existing repositories.
-          FLATPAK_SIGNING_KEY_B64: ${{ secrets.FLATPAK_SIGNING_KEY_B64 }}
-        shell: bash
-        run: bash ./scripts/import-flatpak-signing-key.sh
-      - name: Restore persistent OSTree history from gh-pages branch
-        shell: bash
-        run: |
-          set -euo pipefail
-          pages="${RUNNER_TEMP}/flatpak-pages"
-          if git ls-remote --exit-code --heads origin gh-pages >/dev/null; then
-            git fetch --no-tags --depth=1 origin +refs/heads/gh-pages:refs/remotes/origin/gh-pages
-            git worktree add --detach "$pages" refs/remotes/origin/gh-pages
-            git -C "$pages" switch -c gh-pages
-          else
-            git worktree add --detach "$pages" HEAD
-            git -C "$pages" switch --orphan gh-pages
-          fi
-          echo "PAGES_WORKTREE=${pages}" >> "$GITHUB_ENV"
-      - name: Download browser app built by shared CI workflow
-        uses: actions/download-artifact@v4
-        with:
-          name: print-creator-web
-          path: dist/web/app
-      - name: Add browser editor to GitHub Pages without touching Flatpak objects
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s dist/web/app/pkg/print_creator_bg.wasm
-          mkdir -p "$PAGES_WORKTREE/app"
-          # Only /app is replaced; OSTree objects, summaries and keys survive.
-          find "$PAGES_WORKTREE/app" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
-          cp -a dist/web/app/. "$PAGES_WORKTREE/app/"
-          touch "$PAGES_WORKTREE/.nojekyll"
-      - name: Sign, import and publish an updated Flatpak repository
-        env:
-          REPOSITORY_URL: ${{ steps.repo_url.outputs.url }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          # Import the actual flatpak-builder OSTree ref, not the .flatpak bundle.
-          bash ./scripts/update-flatpak-pages.sh "$PAGES_WORKTREE" "$BUILT_REPO_X86_64" "$REPOSITORY_URL" "aarch64:$BUILT_REPO_AARCH64"
-          # GitHub Pages published-site hard limit: 1 GB.
-          bytes="$(du -sb "$PAGES_WORKTREE" | cut -f1)"
-          if (( bytes > 950000000 )); then
-            echo "Flatpak repository (${bytes} bytes) is too large for GitHub Pages." >&2
-            exit 1
-          fi
-          git -C "$PAGES_WORKTREE" config user.name 'github-actions[bot]'
-          git -C "$PAGES_WORKTREE" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git -C "$PAGES_WORKTREE" add --all
-          if ! git -C "$PAGES_WORKTREE" diff --cached --quiet; then
-            git -C "$PAGES_WORKTREE" commit -m "Publish Print Creator ${GITHUB_REF_NAME} Flatpak repository"
-            git -C "$PAGES_WORKTREE" push origin HEAD:refs/heads/gh-pages
-          fi
-      - name: Prepare clean GitHub Pages artifact
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p "${RUNNER_TEMP}/flatpak-pages-public"
-          cp -a "${PAGES_WORKTREE}/." "${RUNNER_TEMP}/flatpak-pages-public/"
-          rm -f "${RUNNER_TEMP}/flatpak-pages-public/.git"
-          test -s "${RUNNER_TEMP}/flatpak-pages-public/summary.sig"
-          test -s "${RUNNER_TEMP}/flatpak-pages-public/index.flatpakrepo"
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ runner.temp }}/flatpak-pages-public
-      - name: Deploy signed remote to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
 
   publish:
     name: Create GitHub Release
-    # Pages is an optional update channel. An environment-protection mistake
-    # there must not block the immutable, signed GitHub Release artifacts.
+    # The Flatpak bundles published here are standalone files and do NOT
+    # auto-update. For automatic updates via flatpak update, use the
+    # AetherPak repository at https://neural-smith.github.io/flatpak-repo/
     needs: build-linux
     runs-on: ubuntu-24.04
     permissions:
@@ -273,6 +125,37 @@ jobs:
             exit 1
           fi
 
+      - name: Append auto-update note to release notes
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          cat >> /tmp/release-extra-notes.md <<'EOF'
+
+---
+
+## Distribution channels
+
+**GitHub Release (this page):** Standalone Flatpak bundles, AppImage, and ELF binaries.
+These are static files and **do not auto-update**. Download a new release to upgrade.
+
+**AetherPak Flatpak repository:** Signed, automatically updatable Flatpak packages.
+Install once, then `flatpak update` keeps you current:
+
+```bash
+flatpak install --user https://neural-smith.github.io/flatpak-repo/org.neural_smith.PrintCreator.flatpakref
+flatpak update --user org.neural_smith.PrintCreator
+```
+
+Web editor: https://neural-smith.github.io/print-creator/
+EOF
+          gh release edit "$RELEASE_TAG" \
+            --notes-file /tmp/release-extra-notes.md
+          echo "Appended auto-update note to $RELEASE_TAG"
+
       - name: Publish completed immutable-compatible release
         shell: bash
         env:
@@ -283,3 +166,85 @@ jobs:
           set -euo pipefail
           gh release edit "$RELEASE_TAG" --draft=false
           echo "Published $RELEASE_TAG. Verify immutability with: gh release verify $RELEASE_TAG"
+
+  notify-flatpak-repo:
+    name: Notify flatpak-repo of new release
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Download flatpak bundles for checksum
+        uses: actions/download-artifact@v4
+        with:
+          pattern: print-creator-linux-*
+          path: dist/packages
+          merge-multiple: true
+
+      - name: Compute bundle URLs and SHA256 hashes
+        id: hashes
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ github.ref_name }}"
+          VERSION="${VERSION#v}"
+
+          X86_FILE="PrintCreator-${VERSION}-x86_64.flatpak"
+          ARM_FILE="PrintCreator-${VERSION}-aarch64.flatpak"
+
+          X86_SHA="$(sha256sum "dist/packages/${X86_FILE}" | awk '{print $1}')"
+          ARM_SHA="$(sha256sum "dist/packages/${ARM_FILE}" | awk '{print $1}')"
+
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "x86_url=https://github.com/neural-smith/print-creator/releases/download/${{ github.ref_name }}/${X86_FILE}" >> "$GITHUB_OUTPUT"
+          echo "x86_sha256=${X86_SHA}" >> "$GITHUB_OUTPUT"
+          echo "aarch64_url=https://github.com/neural-smith/print-creator/releases/download/${{ github.ref_name }}/${ARM_FILE}" >> "$GITHUB_OUTPUT"
+          echo "aarch64_sha256=${ARM_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Send repository_dispatch to flatpak-repo
+        env:
+          FLATPAK_REPO_PAT: ${{ secrets.FLATPAK_REPO_PAT }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -s -X POST "https://api.github.com/repos/neural-smith/flatpak-repo/dispatches" \
+            -H "Authorization: Bearer ${FLATPAK_REPO_PAT}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d "{\"event_type\": \"update-aetherpak\", \"client_payload\": {\"version\": \"${{ steps.hashes.outputs.version }}\", \"x86_url\": \"${{ steps.hashes.outputs.x86_url }}\", \"x86_sha256\": \"${{ steps.hashes.outputs.x86_sha256 }}\", \"aarch64_url\": \"${{ steps.hashes.outputs.aarch64_url }}\", \"aarch64_sha256\": \"${{ steps.hashes.outputs.aarch64_sha256 }}\" }}" \
+            | cat
+          echo "Dispatched update-aetherpak to flatpak-repo for ${{ steps.hashes.outputs.version }}"
+
+  publish-web:
+    name: Deploy web editor to Pages at root
+    needs: build-web
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://neural-smith.github.io/print-creator/
+    steps:
+      - name: Download web app artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: print-creator-web
+          path: dist/web/app
+
+      - name: Verify web bundle
+        shell: bash
+        run: |
+          test -s dist/web/app/pkg/print_creator_bg.wasm
+          test -s dist/web/app/index.html
+          touch dist/web/app/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/web/app
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
