@@ -18,6 +18,10 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - name: Rust toolchain + cache (checks)
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "checks"
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
@@ -64,6 +68,10 @@ jobs:
       artifact-metadata: write
     steps:
       - uses: actions/checkout@v4
+      - name: Rust toolchain + cache (packages)
+        uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: "packages-${{ matrix.variant.arch }}"
       - uses: dtolnay/rust-toolchain@stable
       - name: Install packaging dependencies
         run: |
