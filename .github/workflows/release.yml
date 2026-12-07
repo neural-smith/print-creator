@@ -15,12 +15,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Match tag to Cargo.toml version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
         shell: bash
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -n 1)"
-          [[ "$version" = "0.5.9" ]] || { echo "Expected 0.5.9, got $version" >&2; exit 1; }
-          echo "Validated version: v${version}"
+          [[ -n "$version" ]] || { echo 'Could not read Cargo.toml version' >&2; exit 1; }
+          [[ "$RELEASE_TAG" = "v${version}" ]] || {
+            echo "Tag ${RELEASE_TAG} does not match Cargo.toml version v${version}" >&2
+            exit 1
+          }
+          echo "Validated version: ${RELEASE_TAG}"
 
   publish:
     name: Create GitHub Release
