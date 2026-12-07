@@ -7,6 +7,7 @@
 **A standalone photo-layout and print-export application for Linux, written in Rust.**
 Inspired by digiKam's Print Creator, with compatible XML photo templates, a native desktop interface, and a scriptable CLI. No digiKam library, photo database, Qt, or KDE installation is needed.
 
+- **Version:** 0.5.0
 - **Application ID:** `org.neural_smith.PrintCreator` (the public organization name is `neural-smith`)
 - **Executable / Cargo package:** `print-creator`
 - **Author:** configured in [`Cargo.toml`](Cargo.toml), not duplicated across package metadata
@@ -414,3 +415,13 @@ disable Rust bulk-memory features or change your existing CLI flags.
 ## ARM64 and multi-architecture publishing
 
 The release workflow uses native x86_64 and aarch64 runners and publishes six Linux assets (Flatpak, AppImage and ELF for each). The signed GitHub Pages Flatpak repository contains both architectures, and the same `.flatpakref` installs the correct one. Each architecture performs **one** optimized native Cargo build reused by all three packagers. The WebAssembly build is separate. See [DEPLOYMENT.md](DEPLOYMENT.md) for CI setup, trust-chain rules, tag publishing and smoke tests.
+
+## Desktop appearance
+
+The desktop editor uses a **KDE Breeze-inspired layout** implemented in egui:
+compact toolbar, bordered configuration groups, subtle rounded controls,
+and a recessed print preview. It is not a Qt application and does not load
+KDE's QStyle plugins. Its colors remain **Catppuccin Mocha Sapphire** in dark
+mode and **Catppuccin Latte Sapphire** in light mode. The existing desktop
+appearance watcher and manual theme selector are unchanged. This styling
+only affects the interface and never modifies printed/exported pixels.

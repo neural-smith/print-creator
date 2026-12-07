@@ -1,4 +1,4 @@
-# Print Creator
+# Print Creator — deployment and ARM64 release guide
 
 The same GitHub Actions run produces native `x86_64` and `aarch64` release
 packages. Read `README.md` for local GUI/build dependencies. No cross-compiling,

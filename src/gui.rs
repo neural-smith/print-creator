@@ -205,12 +205,14 @@ fn page_preset_name(page: Page) -> String {
 }
 
 fn section_heading(ui: &mut egui::Ui, title: &str, accent: egui::Color32) {
+    // KDE settings-page hierarchy: a modest heading and a thin colored rule.
+    ui.label(egui::RichText::new(title).size(15.0).strong());
+    ui.add_space(2.0);
+    let (rect, _) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width().max(1.0), 2.0), egui::Sense::hover(),
+    );
+    ui.painter().rect_filled(rect, 1.0, accent.gamma_multiply(0.75));
     ui.add_space(5.0);
-    ui.horizontal(|ui| {
-        ui.label(egui::RichText::new("▍").size(18.0).color(accent));
-        ui.label(egui::RichText::new(title).size(17.0).strong());
-    });
-    ui.add_space(3.0);
 }
 
 // Drawing guides belong to the preview only: never modify the rendered
@@ -598,6 +600,8 @@ impl PrintCreatorApp {
 
     fn top_bar(&mut self, ui: &mut egui::Ui) {
         ui.horizontal_wrapped(|ui| {
+            let colors = theme::palette(self.active_flavor);
+            ui.label(egui::RichText::new("FILES").small().strong().color(colors.subtext));
             ui.add_enabled_ui(self.dialog_rx.is_none(), |ui| {
                 if ui.button("Add images").clicked() { self.start_dialog(DialogKind::AddImages); }
                 if ui.button("Add folder").clicked() { self.start_dialog(DialogKind::AddFolder); }
@@ -607,6 +611,7 @@ impl PrintCreatorApp {
                 if ui.button("Load job").clicked() { self.start_dialog(DialogKind::LoadJob); }
                 if ui.button("Save job").clicked() { self.start_dialog(DialogKind::SaveJob); }
             });
+            ui.label(egui::RichText::new("TOOLS").small().strong().color(colors.subtext));
             if ui.button("Copy CLI command")
                 .on_hover_text("Copy a Bash command that reproduces the current job, including all photo settings")
                 .clicked() {
@@ -622,7 +627,6 @@ impl PrintCreatorApp {
                 OutputTarget::Gimp => "Export to GIMP",
                 OutputTarget::Printer => "Print",
             };
-            let colors = theme::palette(self.active_flavor);
             let action_text = egui::RichText::new(action).strong().color(
                 if self.active_flavor.is_dark() { colors.crust } else { colors.text });
             if ui.add_enabled(self.pending.is_none(),
@@ -634,325 +638,339 @@ impl PrintCreatorApp {
     }
 
     fn settings(&mut self,ui:&mut egui::Ui) {
-        section_heading(ui, "Page", theme::palette(self.active_flavor).sapphire);
-        let known = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "Letter", "Legal",
-            "Tabloid", "9x13", "10x15", "13x18", "20x25", "20.32x25.4"];
-        ui.label("Paper preset");
-        egui::ComboBox::from_id_salt("page_size")
-            .selected_text(format!("{} — {:.2} × {:.2} cm", page_preset_name(self.job.page),
-                self.job.page.width_mm / 10.0, self.job.page.height_mm / 10.0))
-            .width(ui.available_width().max(120.0))
-            .show_ui(ui, |ui| {
-                for name in known {
-                    if let Some(page) = Page::from_name(name) {
-                        let selected = (page.width_mm - self.job.page.width_mm).abs() < 0.02
-                            && (page.height_mm - self.job.page.height_mm).abs() < 0.02;
-                        let display = format!("{} — {:.2} × {:.2} cm",
-                            name.replace('x', " × "), page.width_mm / 10.0, page.height_mm / 10.0);
-                        if ui.selectable_label(selected, display).clicked() { self.job.page = page; }
+        theme::settings_group(self.active_flavor).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            section_heading(ui, "Page", theme::palette(self.active_flavor).sapphire);
+            let known = ["A0", "A1", "A2", "A3", "A4", "A5", "A6", "Letter", "Legal",
+                "Tabloid", "9x13", "10x15", "13x18", "20x25", "20.32x25.4"];
+            ui.label("Paper preset");
+            egui::ComboBox::from_id_salt("page_size")
+                .selected_text(format!("{} — {:.2} × {:.2} cm", page_preset_name(self.job.page),
+                    self.job.page.width_mm / 10.0, self.job.page.height_mm / 10.0))
+                .width(ui.available_width().max(120.0))
+                .show_ui(ui, |ui| {
+                    for name in known {
+                        if let Some(page) = Page::from_name(name) {
+                            let selected = (page.width_mm - self.job.page.width_mm).abs() < 0.02
+                                && (page.height_mm - self.job.page.height_mm).abs() < 0.02;
+                            let display = format!("{} — {:.2} × {:.2} cm",
+                                name.replace('x', " × "), page.width_mm / 10.0, page.height_mm / 10.0);
+                            if ui.selectable_label(selected, display).clicked() { self.job.page = page; }
+                        }
+                    }
+                });
+            cm_pair(ui, "Width", &mut self.job.page.width_mm,
+                "Height", &mut self.job.page.height_mm, 0.5, 200.0);
+            ui.horizontal(|ui| {
+                if ui.button("Rotate paper").clicked() {
+                    std::mem::swap(&mut self.job.page.width_mm,&mut self.job.page.height_mm);
+                }
+                ui.label("DPI");ui.add(egui::DragValue::new(&mut self.job.dpi).range(36..=1200).speed(1.));
+            });
+            ui.horizontal(|ui| {ui.checkbox(&mut self.job.auto_rotate,"Auto-rotate photos");});
+            ui.horizontal(|ui| {
+                ui.checkbox(&mut self.job.disable_crop, "Do not crop photos (fit entire image)")
+                    .on_hover_text("Like digiKam's global no-crop option: keep every photo fully visible. Empty frame space shows the paper background.");
+            });
+            ui.label("Paper color (hex RGB)");
+            ui.text_edit_singleline(&mut self.job.background);
+        });
+        ui.add_space(9.0);
+
+        theme::settings_group(self.active_flavor).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            section_heading(ui, "Photo layout", theme::palette(self.active_flavor).sapphire);
+            let selected=match self.job.layout {Layout::Grid{..}=>"Grid",Layout::Adaptive{..}=>"Adaptive",Layout::Template{..}=>"digiKam template"};
+            ui.label("Layout type");
+            egui::ComboBox::from_id_salt("layout_mode")
+                .selected_text(selected).width(ui.available_width().max(120.0)).show_ui(ui,|ui| {
+                if ui.selectable_label(selected == "Grid","Grid").clicked() {
+                    if selected != "Grid" { self.job.layout=Layout::Grid{rows:2,columns:2,margin_mm:5.,gap_mm:3.}; }
+                }
+                if ui.selectable_label(selected == "Adaptive","Adaptive").clicked() {
+                    if selected != "Adaptive" { self.job.layout=Layout::Adaptive{photos_per_page:4,margin_mm:5.,gap_mm:3.}; }
+                }
+                if ui.selectable_label(selected == "digiKam template","digiKam template").clicked() {
+                    if selected != "digiKam template" {
+                        if let Some(template)=self.templates.first() {template.apply(&mut self.job);}
                     }
                 }
             });
-        cm_pair(ui, "Width", &mut self.job.page.width_mm,
-            "Height", &mut self.job.page.height_mm, 0.5, 200.0);
-        ui.horizontal(|ui| {
-            if ui.button("Rotate paper").clicked() {
-                std::mem::swap(&mut self.job.page.width_mm,&mut self.job.page.height_mm);
-            }
-            ui.label("DPI");ui.add(egui::DragValue::new(&mut self.job.dpi).range(36..=1200).speed(1.));
-        });
-        ui.horizontal(|ui| {ui.checkbox(&mut self.job.auto_rotate,"Auto-rotate photos");});
-        ui.horizontal(|ui| {
-            ui.checkbox(&mut self.job.disable_crop, "Do not crop photos (fit entire image)")
-                .on_hover_text("Like digiKam's global no-crop option: keep every photo fully visible. Empty frame space shows the paper background.");
-        });
-        ui.label("Paper color (hex RGB)");
-        ui.text_edit_singleline(&mut self.job.background);
-        ui.separator();
-
-        section_heading(ui, "Photo layout", theme::palette(self.active_flavor).sapphire);
-        let selected=match self.job.layout {Layout::Grid{..}=>"Grid",Layout::Adaptive{..}=>"Adaptive",Layout::Template{..}=>"digiKam template"};
-        ui.label("Layout type");
-        egui::ComboBox::from_id_salt("layout_mode")
-            .selected_text(selected).width(ui.available_width().max(120.0)).show_ui(ui,|ui| {
-            if ui.selectable_label(selected == "Grid","Grid").clicked() {
-                if selected != "Grid" { self.job.layout=Layout::Grid{rows:2,columns:2,margin_mm:5.,gap_mm:3.}; }
-            }
-            if ui.selectable_label(selected == "Adaptive","Adaptive").clicked() {
-                if selected != "Adaptive" { self.job.layout=Layout::Adaptive{photos_per_page:4,margin_mm:5.,gap_mm:3.}; }
-            }
-            if ui.selectable_label(selected == "digiKam template","digiKam template").clicked() {
-                if selected != "digiKam template" {
-                    if let Some(template)=self.templates.first() {template.apply(&mut self.job);}
+            match &mut self.job.layout {
+                Layout::Grid {rows,columns,margin_mm,gap_mm} => {
+                    ui.horizontal(|ui|{ui.label("Rows");ui.add(egui::DragValue::new(rows).range(1..=50));ui.label("Columns");ui.add(egui::DragValue::new(columns).range(1..=50));});
+                    cm_pair(ui, "Margin", margin_mm, "Gap", gap_mm, 0.0, 20.0);
+                }
+                Layout::Adaptive {photos_per_page,margin_mm,gap_mm} => {
+                    ui.horizontal(|ui|{ui.label("Photos/page");ui.add(egui::DragValue::new(photos_per_page).range(1..=100));});
+                    cm_pair(ui, "Margin", margin_mm, "Gap", gap_mm, 0.0, 20.0);
+                }
+                Layout::Template {name, slots, auto_rotate} => {
+                    ui.checkbox(&mut self.job.borderless_templates, "Borderless template (remove outer margins and gaps)")
+                        .on_hover_text("Expand template frames to the paper edges and remove the spacing between adjacent frames. Select Fill/crop for actual edge-to-edge photos. Does not override physical printer margins.");
+                    ui.label("Current template");
+                    egui::ComboBox::from_id_salt("template_choice")
+                        .selected_text(if name.chars().count() > 32 {
+                            format!("{}…", name.chars().take(31).collect::<String>())
+                        } else { name.clone() })
+                        .width(ui.available_width().max(120.0))
+                        .show_ui(ui, |ui| {
+                            ui.label("Filter by name, paper or dimensions:");
+                            ui.text_edit_singleline(&mut self.template_filter);
+                            let query = self.template_filter.trim().to_lowercase();
+                            egui::ScrollArea::vertical().max_height(250.0).show(ui, |ui| {
+                                let mut found = false;
+                                for template in &self.templates {
+                                    let display = format!("{} — {:.2} × {:.2} cm ({} photos)",
+                                        template.label, template.paper.width_mm/10.0,
+                                        template.paper.height_mm/10.0, template.slots.len());
+                                    if !query.is_empty() && !display.to_lowercase().contains(&query)
+                                        && !template.name.to_lowercase().contains(&query) { continue; }
+                                    found = true;
+                                    if ui.selectable_label(template.name == *name, display).clicked() {
+                                        *name=template.name.clone(); *slots=template.slots.clone();
+                                        *auto_rotate=template.auto_rotate;
+                                        self.job.page=template.paper;
+                                        if let Some(dpi)=template.dpi {self.job.dpi=dpi;}
+                                    }
+                                }
+                                if !found { ui.label("No matching templates"); }
+                            });
+                        });
+                    ui.checkbox(auto_rotate,"Template auto-rotate");
+                    ui.label(format!("{} photo frames",slots.len()));
+                    egui::CollapsingHeader::new("Edit individual frames (cm)").show(ui,|ui| {
+                        for (i,s) in slots.iter_mut().enumerate() {
+                            ui.label(format!("Frame #{}",i+1));
+                            cm_pair(ui, "X", &mut s.x, "Y", &mut s.y, 0.0, 200.0);
+                            cm_pair(ui, "Width", &mut s.width, "Height", &mut s.height, 0.01, 200.0);
+                        }
+                    });
+                    if ui.button("Add frame").clicked() {
+                        slots.push(crate::model::RectMm{x:5.,y:5.,width:40.,height:50.});
+                    }
+                    if ui.button("Remove last frame").clicked() && slots.len()>1 {slots.pop();}
                 }
             }
         });
-        match &mut self.job.layout {
-            Layout::Grid {rows,columns,margin_mm,gap_mm} => {
-                ui.horizontal(|ui|{ui.label("Rows");ui.add(egui::DragValue::new(rows).range(1..=50));ui.label("Columns");ui.add(egui::DragValue::new(columns).range(1..=50));});
-                cm_pair(ui, "Margin", margin_mm, "Gap", gap_mm, 0.0, 20.0);
+        ui.add_space(9.0);
+
+        theme::settings_group(self.active_flavor).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            section_heading(ui, &format!("Photos ({})", self.job.photos.len()),
+                theme::palette(self.active_flavor).sapphire);
+            ui.small("Drop images or folders anywhere in the window to add them.");
+            let mut action=None::<(usize,i32)>;
+            let no_crop = self.job.disable_crop;
+            for (i,photo) in self.job.photos.iter_mut().enumerate() {
+                let filename = photo.path.file_name().unwrap_or_default().to_string_lossy();
+                // Long camera filenames must not force the resizable sidebar wider.
+                let compact_filename = if filename.chars().count() > 32 {
+                    format!("{}…", filename.chars().take(31).collect::<String>())
+                } else { filename.into_owned() };
+                egui::CollapsingHeader::new(format!("{}. {} (x{})", i+1, compact_filename, photo.copies))
+                    .id_salt(format!("photo-{i}")).show(ui,|ui| {
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.small_button("Up").clicked(){action=Some((i,-1));}
+                            if ui.small_button("Down").clicked(){action=Some((i,1));}
+                            if ui.small_button("Remove").clicked(){action=Some((i,0));}
+                            ui.label("Copies");ui.add(egui::DragValue::new(&mut photo.copies).range(1..=10000));
+                        });
+                        ui.horizontal_wrapped(|ui| {
+                            if ui.small_button("Rotate left").clicked() {photo.rotation-=90;}
+                            if ui.small_button("Rotate right").clicked() {photo.rotation+=90;}
+                            ui.label(format!("{}°",photo.rotation.rem_euclid(360)));
+                        });
+                        ui.horizontal(|ui| {ui.checkbox(&mut photo.flip_h,"Flip H");ui.checkbox(&mut photo.flip_v,"Flip V");});
+                        ui.add_enabled_ui(!no_crop, |ui| {
+                            ui.horizontal_wrapped(|ui| {
+                                ui.selectable_value(&mut photo.crop.mode,CropMode::Fill,"Fill / crop");
+                                ui.selectable_value(&mut photo.crop.mode,CropMode::Fit,"Fit / no crop");
+                            });
+                        });
+                        if no_crop {
+                            ui.small("Global no-crop mode is active; this photo will fit entirely.");
+                        }
+                        if photo.crop.mode==CropMode::Fill && !no_crop {
+                            ui.add(egui::Slider::new(&mut photo.crop.zoom,1.0..=10.).text("Zoom"));
+                            ui.add(egui::Slider::new(&mut photo.crop.focal_x,0.0..=1.).text("Crop X"));
+                            ui.add(egui::Slider::new(&mut photo.crop.focal_y,0.0..=1.).text("Crop Y"));
+                        }
+                        let override_text=photo.caption_override.get_or_insert_with(String::new);
+                        ui.label("Custom caption");
+                        ui.add_sized([ui.available_width().max(80.0), 22.0],
+                            egui::TextEdit::singleline(override_text).hint_text("Optional per-photo text"));
+                        if override_text.is_empty(){photo.caption_override=None;}
+                    });
             }
-            Layout::Adaptive {photos_per_page,margin_mm,gap_mm} => {
-                ui.horizontal(|ui|{ui.label("Photos/page");ui.add(egui::DragValue::new(photos_per_page).range(1..=100));});
-                cm_pair(ui, "Margin", margin_mm, "Gap", gap_mm, 0.0, 20.0);
+            if let Some((index,direction))=action {
+                match direction {
+                    0 => {self.job.photos.remove(index);},
+                    -1 if index>0 => self.job.photos.swap(index,index-1),
+                    1 if index+1<self.job.photos.len() => self.job.photos.swap(index,index+1),
+                    _ => {},
+                }
             }
-            Layout::Template {name, slots, auto_rotate} => {
-                ui.checkbox(&mut self.job.borderless_templates, "Borderless template (remove outer margins and gaps)")
-                    .on_hover_text("Expand template frames to the paper edges and remove the spacing between adjacent frames. Select Fill/crop for actual edge-to-edge photos. Does not override physical printer margins.");
-                ui.label("Current template");
-                egui::ComboBox::from_id_salt("template_choice")
-                    .selected_text(if name.chars().count() > 32 {
-                        format!("{}…", name.chars().take(31).collect::<String>())
-                    } else { name.clone() })
+        });
+        ui.add_space(9.0);
+
+        theme::settings_group(self.active_flavor).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            section_heading(ui, "Captions", theme::palette(self.active_flavor).sapphire);
+            egui::ComboBox::from_id_salt("caption_type")
+                .selected_text(match self.job.caption.kind {
+                    CaptionType::None => "No captions", CaptionType::Filename => "Filename",
+                    CaptionType::DateTime => "EXIF date/time", CaptionType::Comment => "EXIF comment",
+                    CaptionType::Custom => "Custom text",
+                }).width(ui.available_width().max(120.0))
+                .show_ui(ui,|ui| {
+                    for (kind,label) in [
+                        (CaptionType::None,"No captions"),(CaptionType::Filename,"Filename"),
+                        (CaptionType::DateTime,"EXIF date/time"),(CaptionType::Comment,"EXIF comment"),
+                        (CaptionType::Custom,"Custom placeholders")
+                    ] {ui.selectable_value(&mut self.job.caption.kind,kind,label);}
+                });
+            if self.job.caption.kind==CaptionType::Custom {
+                ui.text_edit_singleline(&mut self.job.caption.custom);
+                ui.small("{filename} {stem} {date} {comment} {width} {height} {index} {exif:Make} {exif:Model} ...");
+            }
+            ui.label("Font family");
+            ui.add_sized([ui.available_width().max(80.0), 22.0],
+                egui::TextEdit::singleline(&mut self.job.caption.font_family));
+            ui.horizontal(|ui| {
+                if ui.add_enabled(self.dialog_rx.is_none(), egui::Button::new("Choose font file")).clicked() {
+                    self.start_dialog(DialogKind::FontFile);
+                }
+                if let Some(path)=&self.job.caption.font_file {ui.small(path.file_name().unwrap_or_default().to_string_lossy().to_string());}
+            });
+            ui.horizontal_wrapped(|ui| {
+                let mut cm = self.job.caption.size_pt * 2.54 / 72.0;
+                ui.label("Font size (cm)");
+                if ui.add(egui::DragValue::new(&mut cm).range(0.035..=5.08).speed(0.01)).changed() {
+                    self.job.caption.size_pt = cm * 72.0 / 2.54;
+                }
+                ui.label("Color");ui.text_edit_singleline(&mut self.job.caption.text_color);
+            });
+            ui.add(egui::Slider::new(&mut self.job.caption.backdrop_opacity,0..=255).text("Caption dark backdrop"));
+        });
+        ui.add_space(9.0);
+
+        theme::settings_group(self.active_flavor).show(ui, |ui| {
+            ui.set_min_width(ui.available_width());
+            section_heading(ui, "Output", theme::palette(self.active_flavor).sapphire);
+            ui.label("Destination type");
+            let mut target_choice = self.job.output.target;
+            egui::ComboBox::from_id_salt("output_target")
+                .selected_text(output_target_name(target_choice))
+                .width(ui.available_width().max(120.0))
+                .show_ui(ui, |ui| {
+                    for target in [OutputTarget::Pdf, OutputTarget::Images,
+                        OutputTarget::Gimp, OutputTarget::Printer] {
+                        ui.selectable_value(&mut target_choice, target, output_target_name(target));
+                    }
+                });
+            if target_choice != self.job.output.target { self.set_output_target(target_choice); }
+
+            match self.job.output.target {
+                OutputTarget::Pdf | OutputTarget::Images | OutputTarget::Gimp => {
+                    let is_pdf = self.job.output.target == OutputTarget::Pdf;
+                    ui.label(if is_pdf { "PDF file" } else { "Output folder" });
+                    let mut typed = self.job.output.path.to_string_lossy().into_owned();
+                    ui.horizontal(|ui| {
+                        let width = (ui.available_width() - 94.0).max(80.0);
+                        let field = egui::TextEdit::singleline(&mut typed)
+                            .hint_text(if is_pdf { "Choose a PDF filename" } else { "Choose a folder" });
+                        if ui.add_sized([width, 24.0], field).changed() {
+                            self.job.output.path = PathBuf::from(&typed);
+                            if is_pdf { self.pdf_path = self.job.output.path.clone(); }
+                            else { self.image_dir = self.job.output.path.clone(); }
+                        }
+                        if ui.add_enabled(self.dialog_rx.is_none(),
+                            egui::Button::new("Browse...")).clicked() {
+                            self.start_dialog(if is_pdf {DialogKind::OutputPdf} else {DialogKind::OutputFolder});
+                        }
+                    });
+                    ui.horizontal_wrapped(|ui| {
+                        if ui.small_button("Use Documents").clicked() {
+                            self.job.output.path = if is_pdf { paths::default_pdf_path() }
+                                else { paths::default_images_dir() };
+                            if is_pdf { self.pdf_path = self.job.output.path.clone(); }
+                            else { self.image_dir = self.job.output.path.clone(); }
+                        }
+                        if is_pdf {
+                            ui.small("Multipage PDF (one file)");
+                        } else {
+                            ui.small("One page-0001.* file per sheet");
+                        }
+                    });
+                    if !self.job.output.path.as_os_str().is_empty() {
+                        let path = &self.job.output.path;
+                        let filename = path.file_name().unwrap_or_default().to_string_lossy();
+                        let short_name = if filename.chars().count() > 36 {
+                            format!("{}…", filename.chars().take(35).collect::<String>())
+                        } else { filename.into_owned() };
+                        ui.small(format!("Destination: {short_name}"))
+                            .on_hover_text(path.display().to_string());
+                    } else {
+                        ui.colored_label(theme::palette(self.active_flavor).peach,
+                            "Choose a destination before exporting");
+                    }
+                }
+                OutputTarget::Printer => {
+                    ui.label("CUPS printer (blank = system default)");
+                    let printer = self.job.output.printer_name.get_or_insert_with(String::new);
+                    ui.add_sized([ui.available_width().max(80.0), 22.0],
+                        egui::TextEdit::singleline(printer).hint_text("System default printer"));
+                    ui.small("Sends a temporary PDF to CUPS; no PDF file is saved.");
+                }
+            }
+
+            if matches!(self.job.output.target, OutputTarget::Images | OutputTarget::Gimp) {
+                ui.label("Page image format");
+                egui::ComboBox::from_id_salt("image_format")
+                    .selected_text(image_format_name(self.job.output.image_format))
                     .width(ui.available_width().max(120.0))
                     .show_ui(ui, |ui| {
-                        ui.label("Filter by name, paper or dimensions:");
-                        ui.text_edit_singleline(&mut self.template_filter);
-                        let query = self.template_filter.trim().to_lowercase();
-                        egui::ScrollArea::vertical().max_height(250.0).show(ui, |ui| {
-                            let mut found = false;
-                            for template in &self.templates {
-                                let display = format!("{} — {:.2} × {:.2} cm ({} photos)",
-                                    template.label, template.paper.width_mm/10.0,
-                                    template.paper.height_mm/10.0, template.slots.len());
-                                if !query.is_empty() && !display.to_lowercase().contains(&query)
-                                    && !template.name.to_lowercase().contains(&query) { continue; }
-                                found = true;
-                                if ui.selectable_label(template.name == *name, display).clicked() {
-                                    *name=template.name.clone(); *slots=template.slots.clone();
-                                    *auto_rotate=template.auto_rotate;
-                                    self.job.page=template.paper;
-                                    if let Some(dpi)=template.dpi {self.job.dpi=dpi;}
-                                }
-                            }
-                            if !found { ui.label("No matching templates"); }
-                        });
+                        for format in [ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::Tiff] {
+                            ui.selectable_value(&mut self.job.output.image_format,
+                                format, image_format_name(format));
+                        }
                     });
-                ui.checkbox(auto_rotate,"Template auto-rotate");
-                ui.label(format!("{} photo frames",slots.len()));
-                egui::CollapsingHeader::new("Edit individual frames (cm)").show(ui,|ui| {
-                    for (i,s) in slots.iter_mut().enumerate() {
-                        ui.label(format!("Frame #{}",i+1));
-                        cm_pair(ui, "X", &mut s.x, "Y", &mut s.y, 0.0, 200.0);
-                        cm_pair(ui, "Width", &mut s.width, "Height", &mut s.height, 0.01, 200.0);
-                    }
-                });
-                if ui.button("Add frame").clicked() {
-                    slots.push(crate::model::RectMm{x:5.,y:5.,width:40.,height:50.});
+                if self.job.output.image_format != ImageFormat::Jpeg {
+                    ui.small("The chosen page image format uses lossless compression.");
                 }
-                if ui.button("Remove last frame").clicked() && slots.len()>1 {slots.pop();}
             }
-        }
-        ui.separator();
+            if matches!(self.job.output.target, OutputTarget::Pdf | OutputTarget::Printer) {
+                ui.checkbox(&mut self.job.output.preserve_original_quality,
+                    "Preserve source image pixels (lossless PDF)")
+                    .on_hover_text("Embed the original pixel dimensions without scaling or JPEG recompression. Cropping is performed in PDF geometry, not on source pixels.");
+                if self.job.output.preserve_original_quality {
+                    ui.small("Native photo resolution, but larger PDFs. Existing source artifacts and printer processing are unchanged.");
+                }
+            }
+            let show_jpeg_quality = match self.job.output.target {
+                OutputTarget::Pdf | OutputTarget::Printer => !self.job.output.preserve_original_quality,
+                OutputTarget::Images | OutputTarget::Gimp => self.job.output.image_format == ImageFormat::Jpeg,
+            };
+            if show_jpeg_quality {
+                ui.add(egui::Slider::new(&mut self.job.output.jpeg_quality, 1..=100)
+                    .text("JPEG quality"));
+            }
 
-        section_heading(ui, &format!("Photos ({})", self.job.photos.len()),
-            theme::palette(self.active_flavor).sapphire);
-        ui.small("Drop images or folders anywhere in the window to add them.");
-        let mut action=None::<(usize,i32)>;
-        let no_crop = self.job.disable_crop;
-        for (i,photo) in self.job.photos.iter_mut().enumerate() {
-            let filename = photo.path.file_name().unwrap_or_default().to_string_lossy();
-            // Long camera filenames must not force the resizable sidebar wider.
-            let compact_filename = if filename.chars().count() > 32 {
-                format!("{}…", filename.chars().take(31).collect::<String>())
-            } else { filename.into_owned() };
-            egui::CollapsingHeader::new(format!("{}. {} (x{})", i+1, compact_filename, photo.copies))
-                .id_salt(format!("photo-{i}")).show(ui,|ui| {
-                    ui.horizontal_wrapped(|ui| {
-                        if ui.small_button("Up").clicked(){action=Some((i,-1));}
-                        if ui.small_button("Down").clicked(){action=Some((i,1));}
-                        if ui.small_button("Remove").clicked(){action=Some((i,0));}
-                        ui.label("Copies");ui.add(egui::DragValue::new(&mut photo.copies).range(1..=10000));
+            if self.job.output.target != OutputTarget::Printer {
+                ui.label("If the destination already exists");
+                egui::ComboBox::from_id_salt("file_conflicts")
+                    .selected_text(conflict_name(self.job.output.conflict))
+                    .width(ui.available_width().max(120.0))
+                    .show_ui(ui, |ui| {
+                        for rule in [ConflictRule::Overwrite, ConflictRule::Skip,
+                            ConflictRule::Rename, ConflictRule::Error] {
+                            ui.selectable_value(&mut self.job.output.conflict, rule, conflict_name(rule));
+                        }
                     });
-                    ui.horizontal_wrapped(|ui| {
-                        if ui.small_button("Rotate left").clicked() {photo.rotation-=90;}
-                        if ui.small_button("Rotate right").clicked() {photo.rotation+=90;}
-                        ui.label(format!("{}°",photo.rotation.rem_euclid(360)));
-                    });
-                    ui.horizontal(|ui| {ui.checkbox(&mut photo.flip_h,"Flip H");ui.checkbox(&mut photo.flip_v,"Flip V");});
-                    ui.add_enabled_ui(!no_crop, |ui| {
-                        ui.horizontal_wrapped(|ui| {
-                            ui.selectable_value(&mut photo.crop.mode,CropMode::Fill,"Fill / crop");
-                            ui.selectable_value(&mut photo.crop.mode,CropMode::Fit,"Fit / no crop");
-                        });
-                    });
-                    if no_crop {
-                        ui.small("Global no-crop mode is active; this photo will fit entirely.");
-                    }
-                    if photo.crop.mode==CropMode::Fill && !no_crop {
-                        ui.add(egui::Slider::new(&mut photo.crop.zoom,1.0..=10.).text("Zoom"));
-                        ui.add(egui::Slider::new(&mut photo.crop.focal_x,0.0..=1.).text("Crop X"));
-                        ui.add(egui::Slider::new(&mut photo.crop.focal_y,0.0..=1.).text("Crop Y"));
-                    }
-                    let override_text=photo.caption_override.get_or_insert_with(String::new);
-                    ui.label("Custom caption");
-                    ui.add_sized([ui.available_width().max(80.0), 22.0],
-                        egui::TextEdit::singleline(override_text).hint_text("Optional per-photo text"));
-                    if override_text.is_empty(){photo.caption_override=None;}
-                });
-        }
-        if let Some((index,direction))=action {
-            match direction {
-                0 => {self.job.photos.remove(index);},
-                -1 if index>0 => self.job.photos.swap(index,index-1),
-                1 if index+1<self.job.photos.len() => self.job.photos.swap(index,index+1),
-                _ => {},
+                ui.checkbox(&mut self.job.output.open_folder, "Open destination folder after export");
             }
-        }
-        ui.separator();
-
-        section_heading(ui, "Captions", theme::palette(self.active_flavor).sapphire);
-        egui::ComboBox::from_id_salt("caption_type")
-            .selected_text(match self.job.caption.kind {
-                CaptionType::None => "No captions", CaptionType::Filename => "Filename",
-                CaptionType::DateTime => "EXIF date/time", CaptionType::Comment => "EXIF comment",
-                CaptionType::Custom => "Custom text",
-            }).width(ui.available_width().max(120.0))
-            .show_ui(ui,|ui| {
-                for (kind,label) in [
-                    (CaptionType::None,"No captions"),(CaptionType::Filename,"Filename"),
-                    (CaptionType::DateTime,"EXIF date/time"),(CaptionType::Comment,"EXIF comment"),
-                    (CaptionType::Custom,"Custom placeholders")
-                ] {ui.selectable_value(&mut self.job.caption.kind,kind,label);}
-            });
-        if self.job.caption.kind==CaptionType::Custom {
-            ui.text_edit_singleline(&mut self.job.caption.custom);
-            ui.small("{filename} {stem} {date} {comment} {width} {height} {index} {exif:Make} {exif:Model} ...");
-        }
-        ui.label("Font family");
-        ui.add_sized([ui.available_width().max(80.0), 22.0],
-            egui::TextEdit::singleline(&mut self.job.caption.font_family));
-        ui.horizontal(|ui| {
-            if ui.add_enabled(self.dialog_rx.is_none(), egui::Button::new("Choose font file")).clicked() {
-                self.start_dialog(DialogKind::FontFile);
-            }
-            if let Some(path)=&self.job.caption.font_file {ui.small(path.file_name().unwrap_or_default().to_string_lossy().to_string());}
         });
-        ui.horizontal_wrapped(|ui| {
-            let mut cm = self.job.caption.size_pt * 2.54 / 72.0;
-            ui.label("Font size (cm)");
-            if ui.add(egui::DragValue::new(&mut cm).range(0.035..=5.08).speed(0.01)).changed() {
-                self.job.caption.size_pt = cm * 72.0 / 2.54;
-            }
-            ui.label("Color");ui.text_edit_singleline(&mut self.job.caption.text_color);
-        });
-        ui.add(egui::Slider::new(&mut self.job.caption.backdrop_opacity,0..=255).text("Caption dark backdrop"));
-        ui.separator();
-
-        section_heading(ui, "Output", theme::palette(self.active_flavor).sapphire);
-        ui.label("Destination type");
-        let mut target_choice = self.job.output.target;
-        egui::ComboBox::from_id_salt("output_target")
-            .selected_text(output_target_name(target_choice))
-            .width(ui.available_width().max(120.0))
-            .show_ui(ui, |ui| {
-                for target in [OutputTarget::Pdf, OutputTarget::Images,
-                    OutputTarget::Gimp, OutputTarget::Printer] {
-                    ui.selectable_value(&mut target_choice, target, output_target_name(target));
-                }
-            });
-        if target_choice != self.job.output.target { self.set_output_target(target_choice); }
-
-        match self.job.output.target {
-            OutputTarget::Pdf | OutputTarget::Images | OutputTarget::Gimp => {
-                let is_pdf = self.job.output.target == OutputTarget::Pdf;
-                ui.label(if is_pdf { "PDF file" } else { "Output folder" });
-                let mut typed = self.job.output.path.to_string_lossy().into_owned();
-                ui.horizontal(|ui| {
-                    let width = (ui.available_width() - 94.0).max(80.0);
-                    let field = egui::TextEdit::singleline(&mut typed)
-                        .hint_text(if is_pdf { "Choose a PDF filename" } else { "Choose a folder" });
-                    if ui.add_sized([width, 24.0], field).changed() {
-                        self.job.output.path = PathBuf::from(&typed);
-                        if is_pdf { self.pdf_path = self.job.output.path.clone(); }
-                        else { self.image_dir = self.job.output.path.clone(); }
-                    }
-                    if ui.add_enabled(self.dialog_rx.is_none(),
-                        egui::Button::new("Browse...")).clicked() {
-                        self.start_dialog(if is_pdf {DialogKind::OutputPdf} else {DialogKind::OutputFolder});
-                    }
-                });
-                ui.horizontal_wrapped(|ui| {
-                    if ui.small_button("Use Documents").clicked() {
-                        self.job.output.path = if is_pdf { paths::default_pdf_path() }
-                            else { paths::default_images_dir() };
-                        if is_pdf { self.pdf_path = self.job.output.path.clone(); }
-                        else { self.image_dir = self.job.output.path.clone(); }
-                    }
-                    if is_pdf {
-                        ui.small("Multipage PDF (one file)");
-                    } else {
-                        ui.small("One page-0001.* file per sheet");
-                    }
-                });
-                if !self.job.output.path.as_os_str().is_empty() {
-                    let path = &self.job.output.path;
-                    let filename = path.file_name().unwrap_or_default().to_string_lossy();
-                    let short_name = if filename.chars().count() > 36 {
-                        format!("{}…", filename.chars().take(35).collect::<String>())
-                    } else { filename.into_owned() };
-                    ui.small(format!("Destination: {short_name}"))
-                        .on_hover_text(path.display().to_string());
-                } else {
-                    ui.colored_label(theme::palette(self.active_flavor).peach,
-                        "Choose a destination before exporting");
-                }
-            }
-            OutputTarget::Printer => {
-                ui.label("CUPS printer (blank = system default)");
-                let printer = self.job.output.printer_name.get_or_insert_with(String::new);
-                ui.add_sized([ui.available_width().max(80.0), 22.0],
-                    egui::TextEdit::singleline(printer).hint_text("System default printer"));
-                ui.small("Sends a temporary PDF to CUPS; no PDF file is saved.");
-            }
-        }
-
-        if matches!(self.job.output.target, OutputTarget::Images | OutputTarget::Gimp) {
-            ui.label("Page image format");
-            egui::ComboBox::from_id_salt("image_format")
-                .selected_text(image_format_name(self.job.output.image_format))
-                .width(ui.available_width().max(120.0))
-                .show_ui(ui, |ui| {
-                    for format in [ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::Tiff] {
-                        ui.selectable_value(&mut self.job.output.image_format,
-                            format, image_format_name(format));
-                    }
-                });
-            if self.job.output.image_format != ImageFormat::Jpeg {
-                ui.small("The chosen page image format uses lossless compression.");
-            }
-        }
-        if matches!(self.job.output.target, OutputTarget::Pdf | OutputTarget::Printer) {
-            ui.checkbox(&mut self.job.output.preserve_original_quality,
-                "Preserve source image pixels (lossless PDF)")
-                .on_hover_text("Embed the original pixel dimensions without scaling or JPEG recompression. Cropping is performed in PDF geometry, not on source pixels.");
-            if self.job.output.preserve_original_quality {
-                ui.small("Native photo resolution, but larger PDFs. Existing source artifacts and printer processing are unchanged.");
-            }
-        }
-        let show_jpeg_quality = match self.job.output.target {
-            OutputTarget::Pdf | OutputTarget::Printer => !self.job.output.preserve_original_quality,
-            OutputTarget::Images | OutputTarget::Gimp => self.job.output.image_format == ImageFormat::Jpeg,
-        };
-        if show_jpeg_quality {
-            ui.add(egui::Slider::new(&mut self.job.output.jpeg_quality, 1..=100)
-                .text("JPEG quality"));
-        }
-
-        if self.job.output.target != OutputTarget::Printer {
-            ui.label("If the destination already exists");
-            egui::ComboBox::from_id_salt("file_conflicts")
-                .selected_text(conflict_name(self.job.output.conflict))
-                .width(ui.available_width().max(120.0))
-                .show_ui(ui, |ui| {
-                    for rule in [ConflictRule::Overwrite, ConflictRule::Skip,
-                        ConflictRule::Rename, ConflictRule::Error] {
-                        ui.selectable_value(&mut self.job.output.conflict, rule, conflict_name(rule));
-                    }
-                });
-            ui.checkbox(&mut self.job.output.open_folder, "Open destination folder after export");
-        }
-
     }
 }
 
@@ -965,12 +983,11 @@ impl eframe::App for PrintCreatorApp {
         self.handle_dropped_images(ctx);
         let colors = theme::palette(self.active_flavor);
         egui::TopBottomPanel::top("top-toolbar")
-            .frame(egui::Frame::default().fill(colors.mantle))
+            .frame(theme::toolbar_frame(self.active_flavor))
             .show(ctx, |ui| {
-                ui.add_space(8.0);
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new("PRINT CREATOR")
-                        .strong().size(18.0).color(colors.sapphire));
+                    ui.label(egui::RichText::new("Print Creator")
+                        .strong().size(17.0).color(colors.text));
                     ui.label(egui::RichText::new("Photo print layout studio")
                         .color(colors.subtext));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -986,9 +1003,10 @@ impl eframe::App for PrintCreatorApp {
                         if ui.button("About").clicked() { self.show_about = true; }
                     });
                 });
-                ui.add_space(7.0);
+                ui.add_space(5.0);
+                ui.separator();
+                ui.add_space(3.0);
                 self.top_bar(ui);
-                ui.add_space(8.0);
             });
         if self.show_about {
             egui::Window::new("About Print Creator")
@@ -1002,7 +1020,7 @@ impl eframe::App for PrintCreatorApp {
                 });
         }
         egui::TopBottomPanel::bottom("status")
-            .frame(egui::Frame::default().fill(colors.crust))
+            .frame(theme::toolbar_frame(self.active_flavor))
             .show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.label(&self.status);
@@ -1022,7 +1040,8 @@ impl eframe::App for PrintCreatorApp {
         let max_sidebar = (available - 430.0).max(300.0).min(560.0);
         let min_sidebar = 300.0_f32.min(max_sidebar);
         egui::SidePanel::left("settings-panel")
-            .frame(egui::Frame::default().fill(colors.mantle))
+            .frame(egui::Frame::new().fill(colors.mantle)
+                .inner_margin(egui::Margin::symmetric(10, 10)))
             .resizable(true)
             .default_width(405.0)
             .width_range(min_sidebar..=max_sidebar)
@@ -1036,7 +1055,8 @@ impl eframe::App for PrintCreatorApp {
         self.queue_preview(ctx);
         self.poll_preview(ctx);
         egui::CentralPanel::default()
-            .frame(egui::Frame::default().fill(colors.base))
+            .frame(egui::Frame::new().fill(colors.base)
+                .inner_margin(egui::Margin::same(16)))
             .show(ctx, |ui| {
             ui.horizontal_wrapped(|ui| {
                 ui.heading("Print preview");
@@ -1069,22 +1089,28 @@ impl eframe::App for PrintCreatorApp {
                 ui.label(egui::RichText::new("■ Image frames").color(colors.peach));
                 ui.label(egui::RichText::new("Preview guides are never printed").color(colors.subtext));
             });
-            if let Some(image) = &self.preview {
-                ui.add_space(8.0);
-                let max = (ui.available_size() - egui::vec2(20.0, 20.0)).max(egui::vec2(1.0, 1.0));
-                let source = image.size_vec2();
-                let scale = (max.x / source.x).min(max.y / source.y).min(1.0);
-                let desired = source * scale;
-                ui.vertical_centered(|ui| {
-                    let response = ui.add(egui::Image::new(image).fit_to_exact_size(desired));
-                    self.draw_preview_guides(ui, response.rect);
-                });
-            } else {
-                ui.centered_and_justified(|ui| {
-                    ui.label(if self.preview_pending { "Rendering preview..." }
-                        else { "Add photos or correct the page/layout settings to preview." });
-                });
-            }
+            ui.add_space(8.0);
+            let available_height = ui.available_height().max(80.0);
+            theme::preview_frame(self.active_flavor).show(ui, |ui| {
+                ui.set_min_width(ui.available_width());
+                ui.set_min_height((available_height - 30.0).max(48.0));
+                if let Some(image) = &self.preview {
+                    let max = (ui.available_size() - egui::vec2(8.0, 8.0))
+                        .max(egui::vec2(1.0, 1.0));
+                    let source = image.size_vec2();
+                    let scale = (max.x / source.x).min(max.y / source.y).min(1.0);
+                    let desired = source * scale;
+                    ui.vertical_centered(|ui| {
+                        let response = ui.add(egui::Image::new(image).fit_to_exact_size(desired));
+                        self.draw_preview_guides(ui, response.rect);
+                    });
+                } else {
+                    ui.centered_and_justified(|ui| {
+                        ui.label(if self.preview_pending { "Rendering preview..." }
+                            else { "Add photos or correct the page/layout settings to preview." });
+                    });
+                }
+            });
         });
         self.show_drop_overlay(ctx);
     }

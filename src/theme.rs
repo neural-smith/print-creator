@@ -1,4 +1,4 @@
-//! Catppuccin desktop styling and light/dark system preference detection.
+//! KDE Breeze-inspired controls using Catppuccin Mocha/Latte Sapphire colors.
 //!
 //! Both flavors are installed in separate egui style slots. The color scheme
 //! can therefore switch without replacing the print job or rerendering pages.
@@ -96,6 +96,8 @@ fn themed_visuals(flavor: Flavor) -> egui::Visuals {
     let p = palette(flavor);
     let mut v = if flavor.is_dark() { egui::Visuals::dark() } else { egui::Visuals::light() };
     v.override_text_color = Some(p.text);
+    // KDE-like restraint: distinct window, sidebar and input surfaces with thin outlines.
+    // These are egui widgets, not Qt's native QStyle controls.
     v.panel_fill = p.base;
     v.window_fill = p.mantle;
     v.faint_bg_color = p.mantle;
@@ -106,7 +108,7 @@ fn themed_visuals(flavor: Flavor) -> egui::Visuals {
     v.hyperlink_color = p.sapphire;
     v.selection.bg_fill = p.sapphire.gamma_multiply(0.30);
     v.selection.stroke = egui::Stroke::new(1.0_f32, p.sapphire);
-    v.widgets.noninteractive.bg_fill = p.base;
+    v.widgets.noninteractive.bg_fill = p.mantle;
     v.widgets.noninteractive.weak_bg_fill = p.base;
     v.widgets.noninteractive.bg_stroke = egui::Stroke::new(1.0_f32, p.surface1);
     v.widgets.noninteractive.fg_stroke = egui::Stroke::new(1.0_f32, p.text);
@@ -127,6 +129,24 @@ fn themed_visuals(flavor: Flavor) -> egui::Visuals {
     v.widgets.open.bg_stroke = egui::Stroke::new(1.0_f32, p.sapphire);
     v.widgets.open.fg_stroke = egui::Stroke::new(1.0_f32, p.text);
     v.window_stroke = egui::Stroke::new(1.0_f32, p.surface1);
+    // Breeze-style, mostly rectangular controls with a consistent focus outline.
+    let control_radius = egui::CornerRadius::same(4);
+    for widget in [
+        &mut v.widgets.noninteractive,
+        &mut v.widgets.inactive,
+        &mut v.widgets.hovered,
+        &mut v.widgets.active,
+        &mut v.widgets.open,
+    ] {
+        widget.corner_radius = control_radius;
+        widget.expansion = 0.0;
+    }
+    v.window_corner_radius = egui::CornerRadius::same(6);
+    v.menu_corner_radius = egui::CornerRadius::same(5);
+    v.collapsing_header_frame = true;
+    v.indent_has_left_vline = false;
+    v.slider_trailing_fill = true;
+    v.striped = true;
     v
 }
 
@@ -137,10 +157,41 @@ pub fn install(ctx: &egui::Context) {
     for theme in [egui::Theme::Dark, egui::Theme::Light] {
         ctx.style_mut_of(theme, |style| {
             style.spacing.item_spacing = egui::vec2(8.0, 7.0);
-            style.spacing.button_padding = egui::vec2(11.0, 5.0);
-            style.spacing.interact_size.y = 28.0;
+            style.spacing.button_padding = egui::vec2(10.0, 5.0);
+            style.spacing.interact_size.y = 30.0;
         });
     }
+}
+
+
+/// Outlined setting groups are close to KDE's grouped configuration panes.
+/// All styling stays in egui; the underlying print job is untouched.
+pub fn settings_group(flavor: Flavor) -> egui::Frame {
+    let p = palette(flavor);
+    egui::Frame::new()
+        .fill(p.base)
+        .stroke(egui::Stroke::new(1.0_f32, p.surface1))
+        .corner_radius(5)
+        .inner_margin(egui::Margin::same(12))
+}
+
+/// A compact toolbar, separate from the document work area.
+pub fn toolbar_frame(flavor: Flavor) -> egui::Frame {
+    let p = palette(flavor);
+    egui::Frame::new()
+        .fill(p.mantle)
+        .stroke(egui::Stroke::new(1.0_f32, p.surface1))
+        .inner_margin(egui::Margin::symmetric(12, 8))
+}
+
+/// A muted workspace behind the white paper, like a KDE document viewer.
+pub fn preview_frame(flavor: Flavor) -> egui::Frame {
+    let p = palette(flavor);
+    egui::Frame::new()
+        .fill(p.mantle)
+        .stroke(egui::Stroke::new(1.0_f32, p.surface1))
+        .corner_radius(5)
+        .inner_margin(egui::Margin::same(14))
 }
 
 fn from_egui(theme: egui::Theme) -> Flavor {
@@ -259,6 +310,13 @@ mod tests {
         assert_eq!(latte.base, rgb(0xeff1f5));
         assert!(themed_visuals(Flavor::Mocha).dark_mode);
         assert!(!themed_visuals(Flavor::Latte).dark_mode);
+        for flavor in [Flavor::Mocha, Flavor::Latte] {
+            let visuals = themed_visuals(flavor);
+            assert_eq!(visuals.widgets.inactive.corner_radius, egui::CornerRadius::same(4));
+            assert_eq!(visuals.widgets.active.corner_radius, egui::CornerRadius::same(4));
+            assert!(visuals.slider_trailing_fill);
+            assert!(visuals.collapsing_header_frame);
+        }
     }
 
     #[test]
