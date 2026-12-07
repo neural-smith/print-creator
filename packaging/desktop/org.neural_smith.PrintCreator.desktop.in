@@ -9,5 +9,6 @@ Terminal=false
 StartupNotify=true
 StartupWMClass=@BIN_NAME@
 Categories=Graphics;Photography;Printing;
-Keywords=Print;Photos;Layout;PDF;digiKam;
+Keywords=Print;Photos;Layout;PDF;digiKam;Photography;
+MimeType=application/pdf;image/jpeg;image/png;image/tiff;image/webp;image/bmp;
 X-PrintCreator-Author=@AUTHOR_DESKTOP@
