@@ -26,14 +26,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y pkg-config clang libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libxcb1-dev libfontconfig-dev libfreetype-dev libssl-dev libzstd-dev
-      - name: Check desktop and CLI
-        run: cargo check --all-targets --all-features
+      # cargo test type-checks all targets (lib, bins, tests) itself, so a
+      # separate cargo check pass would just repeat the same compilation.
       - name: Run tests
         run: cargo test --all-features
       - name: Headless CLI build
         run: cargo check --no-default-features
       - name: Verify shell packaging scripts
-        run: bash -n scripts/*.sh
+        run: bash -n scripts/*.sh scripts/flatpak/*.sh
       - name: Verify shell script executable bits are committed
         shell: bash
         run: |
@@ -45,7 +45,7 @@ jobs:
               exit 1
             }
           done
-      - name: Verify author metadata and Flatpak Pages index generation
+      - name: Verify packaging contracts (Python tests)
         run: python3 -m unittest discover -s tests -p "test_*.py"
 
   packages:
@@ -98,6 +98,11 @@ jobs:
           key: flatpak-builder-${{ matrix.variant.arch }}-${{ hashFiles('packaging/flatpak/org.neural_smith.PrintCreator.json', 'Cargo.lock') }}
           restore-keys: |
             flatpak-builder-${{ matrix.variant.arch }}-
+      - name: Cache AppImage tools (linuxdeploy/appimagetool/upx)
+        uses: actions/cache@v4
+        with:
+          path: dist/.appimage-work/tools
+          key: appimage-tools-${{ matrix.variant.arch }}-v1
       - name: Build Flatpak and AppImage
         # Run explicitly via Bash as a safeguard against ZIP extraction removing the executable bit.
         # The Flatpak builds from source inside flatpak-builder; the smoke
