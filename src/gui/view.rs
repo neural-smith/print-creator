@@ -18,14 +18,11 @@ impl PrintCreatorView {
             .into_any_element()
     }
 
-    fn section_title(
-        &self,
-        title: &str,
-        summary: &str,
-        badge_count: Option<usize>,
-        cx: &App,
-    ) -> AnyElement {
-        let mut row = h_flex()
+    fn section_title(&self, title: &str, summary: &str, cx: &App) -> AnyElement {
+        // No Badge here: GPUI Kit's Badge is an absolute-positioned overlay
+        // bubble (it belongs on a wrapped element's corner), and the summary
+        // text already carries the count ("24 photos").
+        h_flex()
             .items_baseline()
             .gap_2()
             .w_full()
@@ -36,11 +33,7 @@ impl PrintCreatorView {
                     .text_color(cx.theme().muted_foreground)
                     .child(summary.to_string()),
             )
-            .child(div().flex_1());
-        if let Some(count) = badge_count {
-            row = row.child(Badge::new().count(count));
-        }
-        row.into_any_element()
+            .into_any_element()
     }
 
     fn cm_pair(
@@ -1570,7 +1563,6 @@ impl Render for PrintCreatorView {
             self.job.photos.len(),
             if self.job.photos.len() == 1 { "" } else { "s" }
         );
-        let photos_badge = Some(self.job.photos.len());
         let captions_summary = match self.job.caption.kind {
             CaptionType::None => "Off".to_string(),
             CaptionType::Filename => "Filename".to_string(),
@@ -1584,11 +1576,11 @@ impl Render for PrintCreatorView {
             output_target_name(self.job.output.target).to_string()
         };
 
-        let page_title = self.section_title("Page", &page_summary, None, cx);
-        let layout_title = self.section_title("Layout", &layout_summary, None, cx);
-        let photos_title = self.section_title("Photos", &photos_summary, photos_badge, cx);
-        let captions_title = self.section_title("Captions", &captions_summary, None, cx);
-        let output_title = self.section_title("Output", &output_summary, None, cx);
+        let page_title = self.section_title("Page", &page_summary, cx);
+        let layout_title = self.section_title("Layout", &layout_summary, cx);
+        let photos_title = self.section_title("Photos", &photos_summary, cx);
+        let captions_title = self.section_title("Captions", &captions_summary, cx);
+        let output_title = self.section_title("Output", &output_summary, cx);
 
         let open = [
             self.open_sections.contains(&0),

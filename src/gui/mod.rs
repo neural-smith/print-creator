@@ -19,7 +19,6 @@ use gpui_kit::base::{h_flex, v_flex};
 use gpui_kit::base::{ElementExt as _, StyledExt as _};
 use gpui_kit::component::{
     accordion::Accordion,
-    badge::Badge,
     button::{Button, ButtonVariants, DropdownButton},
     checkbox::Checkbox,
     form::{Field, Form},
