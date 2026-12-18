@@ -9,7 +9,8 @@ class MultiarchContract(unittest.TestCase):
         self.assertIn('{arch: x86_64, runner: ubuntu-24.04}', ci)
         self.assertIn('{arch: aarch64, runner: ubuntu-24.04-arm}', ci)
         self.assertEqual(ci.count('bash ./scripts/build-all.sh'), 1)
-        self.assertIn('print-creator-flatpak-ostree-${{ matrix.variant.arch }}', ci)
+        self.assertNotIn('flatpak-ostree', ci)
+        self.assertIn('RPC_FLATPAK_SMOKE_TEST', ci)
         self.assertIn('SHA256SUMS-$(uname -m)', ci)
     def test_publisher_notifies_flatpak_repo(self):
         release = (ROOT/'.github/workflows/release.yml').read_text()
@@ -18,11 +19,10 @@ class MultiarchContract(unittest.TestCase):
         self.assertIn('repository_dispatch', release)
         self.assertIn('SHA256SUMS-aarch64',release)
         self.assertIn('SHA256SUMS-x86_64',release)
-        pub = (ROOT/'scripts/update-flatpak-pages.sh').read_text()
-        self.assertIn('SOURCES+=("$@")',pub)
-        self.assertIn('flatpak build-sign',pub)
-        self.assertEqual(pub.count('flatpak build-update-repo --title'),1)
-        self.assertNotIn('flatpak build-import-bundle "',pub)
+        # Pages/OSTree publishing lives in neural-smith/flatpak-repo
+        # (AetherPak); this repo only dispatches the release tag.
+        self.assertFalse((ROOT/'scripts/update-flatpak-pages.sh').exists())
+        self.assertIn('steps.hashes.outputs.tag', release)
     def test_arm_native_packaging_and_upx(self):
         for name in ['build-appimage.sh','prepare-upx.sh']:
             self.assertIn('aarch64', (ROOT/'scripts'/name).read_text())

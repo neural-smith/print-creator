@@ -26,7 +26,9 @@ class LinuxIdentityTests(unittest.TestCase):
         self.assertEqual(manifest['app-id'], APP_ID)
         self.assertEqual(manifest['command'], 'print-creator')
         self.assertIn(f'pub const APP_ID: &str = "{APP_ID}";', (ROOT / 'src/lib.rs').read_text())
-        self.assertIn(f'{APP_ID}-256.png', (ROOT / 'src/gui.rs').read_text())
+        # The GPUI window identity is set from the same constants (the icon
+        # itself comes from the desktop entry / icon theme, not embedded).
+        self.assertIn('cx.set_app_identity(crate::APP_ID, crate::APP_NAME)', (ROOT / 'src/gui/mod.rs').read_text())
         for filename in [
             f'assets/icons/{APP_ID}-256.png',
             f'assets/icons/{APP_ID}.svg',

@@ -7,11 +7,11 @@
 **A standalone photo-layout and print-export application for Linux, written in Rust.**
 Inspired by digiKam's Print Creator, with compatible XML photo templates, a native desktop interface, and a scriptable CLI. No digiKam library, photo database, Qt, or KDE installation is needed.
 
-- **Version:** 0.5.26
+- **Version:** 0.6.0
 - **Application ID:** `org.neural_smith.PrintCreator`
 - **Executable / Cargo package:** `print-creator`
 - **Author:** `neural-smith` (configured in [`Cargo.toml`](Cargo.toml))
-- **License:** GPL-2.0-or-later
+- **License:** GPL-3.0-or-later
 - **Platforms:** Linux x86_64 and aarch64 (Flatpak, AppImage, standalone ELF); WebAssembly browser app
 
 ## Installation (Recommended: Flatpak)
@@ -106,4 +106,4 @@ web/                 WebAssembly browser editor source
 
 ## License
 
-GPL-2.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE).

@@ -1,5 +1,9 @@
-"""Regression: Linux packages share one host-built release executable."""
+"""Linux packaging architecture:
 
+- Flatpak builds from source inside flatpak-builder (cargo build in the
+  SDK sandbox, offline against vendored sources in the manifest).
+- AppImage/standalone share one host-built native binary.
+"""
 import json
 import os
 import shutil
@@ -12,14 +16,27 @@ ROOT = Path(__file__).resolve().parents[1]
 APPID = "org.neural_smith.PrintCreator"
 
 
-class SharedBinaryTest(unittest.TestCase):
-    def test_manifest_installs_prebuilt_binary_without_cargo(self):
+class PackagingArchitectureTest(unittest.TestCase):
+    def test_manifest_builds_from_source_with_cargo(self):
         manifest = json.loads((ROOT / "packaging/flatpak" / f"{APPID}.json").read_text())
+        self.assertEqual(manifest["runtime-version"], "26.08")
+        self.assertEqual(manifest["branch"], "stable")
+        self.assertIn("org.freedesktop.Sdk.Extension.rust-stable",
+                      manifest["sdk-extensions"])
         commands = manifest["modules"][0]["build-commands"]
-        self.assertIn("install -Dm755 native/print-creator /app/bin/print-creator", commands)
-        self.assertFalse(any("cargo " in command for command in commands))
+        self.assertTrue(any("cargo build" in c and "--offline" in c for c in commands), commands)
+        self.assertFalse(any("native/print-creator" in c for c in commands))
+        self.assertFalse(any("upx" in c.lower() for c in commands))
+        finish = manifest["finish-args"]
+        self.assertNotIn("--filesystem=home", finish)
+        self.assertIn("--filesystem=xdg-documents", finish)
+        self.assertIn("--filesystem=xdg-pictures", finish)
+        # Cargo sources are committed and generated from the lockfile.
+        sources = manifest["modules"][0]["sources"]
+        self.assertGreater(len(sources), 100)
+        self.assertEqual(sources[0], {"type": "dir", "path": "../.."})
 
-    def test_combined_packages_compile_once(self):
+    def test_combined_packages_build_flatpak_in_builder_and_native_once(self):
         # Mock external packagers; this is about build-script orchestration,
         # not a substitute for a real Rust/Flatpak/AppImage runtime test.
         with tempfile.TemporaryDirectory() as folder:
@@ -90,6 +107,8 @@ printf 'mock appimage package\\n' > "${@: -1}"
             result = subprocess.run(["bash", "scripts/build-all.sh"], cwd=root,
                                     env=env, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + "\n" + result.stderr)
+            # Host cargo runs exactly once: for AppImage/standalone. The
+            # Flatpak is compiled inside flatpak-builder (mocked here).
             self.assertEqual(len(build_log.read_text().splitlines()), 1)
             packages = list((Path(folder) / "dist/packages").iterdir())
             self.assertEqual(len(packages), 3, [str(p) for p in packages])
@@ -97,10 +116,12 @@ printf 'mock appimage package\\n' > "${@: -1}"
             self.assertEqual(sum(p.name.endswith(".AppImage") for p in packages), 1)
             self.assertEqual(sum(p.name.endswith("-linux") for p in packages), 1)
             native = (Path(folder) / "cargo-target/release/print-creator").read_bytes()
-            staged = (Path(folder) / "dist/.flatpak-work/source/native/print-creator").read_bytes()
             installed = (Path(folder) / "dist/.appimage-work/AppDir/usr/bin/print-creator").read_bytes()
-            self.assertEqual(native, staged)
             self.assertEqual(native, installed)
+            # The Flatpak stage holds a clean source tree, not a binary.
+            staged_source = Path(folder) / "dist/.flatpak-work/source"
+            self.assertTrue((staged_source / "Cargo.toml").is_file())
+            self.assertFalse((staged_source / "native/print-creator").exists())
 
 
 if __name__ == "__main__":

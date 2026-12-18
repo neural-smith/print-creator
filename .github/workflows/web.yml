@@ -17,12 +17,15 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      # GPUI Web's web-threads backend needs nightly; pin the exact nightly
+      # the GPUI Kit gallery builds with (see scripts/build-web.sh).
+      - uses: dtolnay/rust-toolchain@nightly
         with:
+          toolchain: nightly-2026-10-31
           targets: wasm32-unknown-unknown
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: wasm-pack@0.15
+      - uses: Swatinem/rust-cache@v2
+      # scripts/build-web.sh installs the Cargo.lock-pinned wasm-bindgen-cli
+      # itself when missing or mismatched.
       - name: Build WebAssembly from the shared Rust source
         run: bash ./scripts/build-web.sh
       - name: Validate browser bundle
@@ -33,6 +36,7 @@ jobs:
           test -s dist/web/app/pkg/print_creator.js
           test -s dist/web/app/index.html
           test -s dist/web/app/sw.js
+          test -s dist/web/app/assets/icons/plus.svg
       - uses: actions/upload-artifact@v4
         with:
           name: print-creator-web

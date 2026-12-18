@@ -140,7 +140,9 @@ fn run() -> Result<()> {
             job.output.jpeg_quality=quality;
             job.output.open_folder=open_folder;
             job.output.printer_name=printer;
-            job.output.conflict=ConflictRule::Overwrite;
+            // CLI exports must never silently clobber an existing file:
+            // keep the model's safe Rename default (adds -1, -2, ...).
+            job.output.conflict=ConflictRule::Rename;
             export_and_report(&job)?;
         }
     }

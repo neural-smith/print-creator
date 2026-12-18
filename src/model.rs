@@ -191,7 +191,10 @@ impl Default for Output {
             image_format: ImageFormat::Png,
             jpeg_quality: 95,
             preserve_original_quality: false,
-            conflict: ConflictRule::Overwrite,
+            // Safe human default: never clobber an existing export. A new
+            // destination gets a `-1`, `-2`, ... suffix instead (see
+            // output::with_conflict). Overwrite stays available explicitly.
+            conflict: ConflictRule::Rename,
             open_folder: false,
             printer_name: None,
         }
@@ -323,4 +326,10 @@ mod tests {
     }
     #[test]
     fn color_parse() { assert_eq!(parse_color("#00AACC").unwrap(), [0, 170, 204]); }
+
+    #[test]
+    fn default_export_never_overwrites_existing_files() {
+        assert_eq!(PrintJob::default().output.conflict, ConflictRule::Rename);
+        assert_eq!(Output::default().conflict, ConflictRule::Rename);
+    }
 }

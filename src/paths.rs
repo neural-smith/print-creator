@@ -42,6 +42,46 @@ pub fn documents_dir() -> PathBuf {
     home
 }
 
+fn user_dir_from_config(config: &str, key: &str, home: &Path) -> Option<PathBuf> {
+    let prefix = format!("{key}=");
+    config.lines()
+        .filter_map(|line| {
+            let line = line.trim();
+            (!line.starts_with('#')).then(|| line.strip_prefix(&prefix)).flatten()
+        })
+        .find_map(|value| expand_home(value, home))
+}
+
+/// Lexical XDG Documents/Pictures directories (configured or defaults),
+/// regardless of whether they exist yet. Used as the writable roots for
+/// exported files when the app runs sandboxed (see the Flatpak manifest's
+/// narrowed `--filesystem` permissions).
+pub fn sandbox_export_roots() -> Vec<PathBuf> {
+    let Some(home) = env::var_os("HOME").map(PathBuf::from) else {
+        return Vec::new();
+    };
+    let config = env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".config"));
+    let text = fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
+    let documents = user_dir_from_config(&text, "XDG_DOCUMENTS_DIR", &home)
+        .unwrap_or_else(|| home.join("Documents"));
+    let pictures = user_dir_from_config(&text, "XDG_PICTURES_DIR", &home)
+        .unwrap_or_else(|| home.join("Pictures"));
+    vec![documents, pictures]
+}
+
+/// Whether an export destination is reachable in the Flatpak sandbox:
+/// under Documents/Pictures, or a document-portal path granted by the
+/// file chooser (`/run/user/<uid>/doc/...`, the FUSE view of a file the
+/// user explicitly picked — readable/writable regardless of `--filesystem`).
+pub fn export_path_allowed(path: &Path, roots: &[PathBuf]) -> bool {
+    // Document-portal FUSE path: /run/user/<uid>/doc/<id>/...
+    let is_portal = path.starts_with("/run/user")
+        && path.components().any(|c| c.as_os_str() == "doc");
+    is_portal || roots.iter().any(|root| path.starts_with(root))
+}
+
 pub fn default_pdf_path() -> PathBuf { documents_dir().join("print-layout.pdf") }
 pub fn default_images_dir() -> PathBuf { documents_dir().join("Print Creator") }
 
@@ -82,6 +122,16 @@ mod tests {
     fn missing_output_extension_is_filled() {
         assert_eq!(with_pdf_extension(PathBuf::from("layout")),PathBuf::from("layout.pdf"));
         assert_eq!(with_pdf_extension(PathBuf::from("layout.PDF")),PathBuf::from("layout.PDF"));
+    }
+    #[test]
+    fn export_roots_cover_documents_pictures_and_portal_only() {
+        let roots = vec![PathBuf::from("/home/u/Documents"), PathBuf::from("/home/u/Pictures")];
+        assert!(export_path_allowed(Path::new("/home/u/Documents/out.pdf"), &roots));
+        assert!(export_path_allowed(Path::new("/home/u/Pictures/Print Creator/p.png"), &roots));
+        assert!(export_path_allowed(Path::new("/run/user/1000/doc/abc123/out.pdf"), &roots));
+        assert!(!export_path_allowed(Path::new("/home/u/Downloads/out.pdf"), &roots));
+        assert!(!export_path_allowed(Path::new("/home/u/DocumentsEvil/out.pdf"), &roots));
+        assert!(!export_path_allowed(Path::new("/tmp/out.pdf"), &roots));
     }
     #[test]
     fn picks_existing_parent_directory() {

@@ -1,4 +1,4 @@
-use std::{fs::{self,File}, io::BufWriter, path::{Path,PathBuf}, process::Command};
+use std::{fs::{self,File}, io::BufWriter, path::{Path,PathBuf}, process::Command, sync::atomic::{AtomicUsize,Ordering}};
 use anyhow::{bail, Context, Result};
 use image::{codecs::jpeg::JpegEncoder, DynamicImage, ImageFormat as NativeFormat, RgbaImage};
 use crate::{model::{ConflictRule,ImageFormat,OutputTarget,PrintJob},pdf::PdfWriter,native_pdf::NativePdfWriter,render};
@@ -40,7 +40,7 @@ fn write_image(img: &RgbaImage, path: &Path, format: ImageFormat, quality: u8) -
     Ok(())
 }
 
-fn export_images(job: &PrintJob, folder: &Path) -> Result<Vec<PathBuf>> {
+fn export_images(job: &PrintJob, folder: &Path, progress: &AtomicUsize) -> Result<Vec<PathBuf>> {
     fs::create_dir_all(folder).with_context(||format!("creating {}", folder.display()))?;
     let mut paths = Vec::new();
     let ext = match job.output.image_format {
@@ -48,7 +48,7 @@ fn export_images(job: &PrintJob, folder: &Path) -> Result<Vec<PathBuf>> {
     };
     for page in 0..job.page_count() {
         let name = folder.join(format!("page-{:04}.{ext}",page+1));
-        let Some(dest) = with_conflict(&name, job.output.conflict)? else { continue };
+        let Some(dest) = with_conflict(&name, job.output.conflict)? else { progress.store(page+1,Ordering::SeqCst); continue };
         let bitmap = render::render_page(job,page,job.dpi).with_context(||format!("rendering page {}",page+1))?;
         let temp = dest.with_extension(format!("{ext}.partial"));
         if let Err(e) = write_image(&bitmap,&temp,job.output.image_format,job.output.jpeg_quality) {
@@ -57,11 +57,12 @@ fn export_images(job: &PrintJob, folder: &Path) -> Result<Vec<PathBuf>> {
         }
         fs::rename(&temp,&dest)?;
         paths.push(dest);
+        progress.store(page+1,Ordering::SeqCst);
     }
     Ok(paths)
 }
 
-fn export_pdf(job: &PrintJob, path: &Path) -> Result<Vec<PathBuf>> {
+fn export_pdf(job: &PrintJob, path: &Path, progress: &AtomicUsize) -> Result<Vec<PathBuf>> {
     let Some(dest) = with_conflict(path,job.output.conflict)? else { return Ok(Vec::new()) };
     ensure_parent(&dest)?;
     let temp = dest.with_extension("pdf.partial");
@@ -71,6 +72,7 @@ fn export_pdf(job: &PrintJob, path: &Path) -> Result<Vec<PathBuf>> {
             let mut pdf=NativePdfWriter::new(file,job.page_count(),job.page.width_mm,job.page.height_mm)?;
             for page in 0..job.page_count() {
                 pdf.add_page(job,page).with_context(||format!("composing lossless PDF page {}",page+1))?;
+                progress.store(page+1,Ordering::SeqCst);
             }
             pdf.finish()?;
         } else {
@@ -78,6 +80,7 @@ fn export_pdf(job: &PrintJob, path: &Path) -> Result<Vec<PathBuf>> {
             for page in 0..job.page_count() {
                 let bitmap = render::render_page(job,page,job.dpi).with_context(||format!("rendering page {}",page+1))?;
                 pdf.add_page(&bitmap,job.output.jpeg_quality)?;
+                progress.store(page+1,Ordering::SeqCst);
             }
             pdf.finish()?;
         }
@@ -96,12 +99,19 @@ fn command_success(program: &str, args: &[&str], paths: &[PathBuf]) -> Result<()
 }
 
 pub fn export(job: &PrintJob) -> Result<Vec<PathBuf>> {
+    export_with_progress(job, &AtomicUsize::new(0))
+}
+
+/// Export while reporting pages rendered so far through `progress`
+/// (0..=job.page_count()). The GUI polls it to show live progress instead
+/// of an opaque spinner for multi-page jobs.
+pub fn export_with_progress(job: &PrintJob, progress: &AtomicUsize) -> Result<Vec<PathBuf>> {
     job.validate()?;
     let outputs=match job.output.target {
-        OutputTarget::Pdf => export_pdf(job,&job.output.path)?,
-        OutputTarget::Images => export_images(job,&job.output.path)?,
+        OutputTarget::Pdf => export_pdf(job,&job.output.path,progress)?,
+        OutputTarget::Images => export_images(job,&job.output.path,progress)?,
         OutputTarget::Gimp => {
-            let paths=export_images(job,&job.output.path)?;
+            let paths=export_images(job,&job.output.path,progress)?;
             if !paths.is_empty() {
                 Command::new("gimp").args(&paths).spawn()
                     .context("GIMP not found; pages were exported, but could not be opened")?;
@@ -114,7 +124,7 @@ pub fn export(job: &PrintJob) -> Result<Vec<PathBuf>> {
             print_job.output.target=OutputTarget::Pdf;
             print_job.output.path=pdf_path;
             print_job.output.conflict=ConflictRule::Overwrite;
-            let paths=export_pdf(&print_job,&print_job.output.path)?;
+            let paths=export_pdf(&print_job,&print_job.output.path,progress)?;
             let result = if let Some(name) = job.output.printer_name.as_deref().filter(|s| !s.is_empty()) {
                 command_success("lp", &["-d",name],&paths)
             } else { command_success("lp",&[],&paths) };

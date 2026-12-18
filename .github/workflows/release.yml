@@ -197,6 +197,7 @@ jobs:
           ARM_SHA="$(sha256sum "dist/packages/${ARM_FILE}" | awk '{print $1}')"
 
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${{ github.ref_name }}" >> "$GITHUB_OUTPUT"
           echo "x86_url=https://github.com/neural-smith/print-creator/releases/download/${{ github.ref_name }}/${X86_FILE}" >> "$GITHUB_OUTPUT"
           echo "x86_sha256=${X86_SHA}" >> "$GITHUB_OUTPUT"
           echo "aarch64_url=https://github.com/neural-smith/print-creator/releases/download/${{ github.ref_name }}/${ARM_FILE}" >> "$GITHUB_OUTPUT"
@@ -212,7 +213,7 @@ jobs:
             -H "Authorization: Bearer ${FLATPAK_REPO_PAT}" \
             -H "Accept: application/vnd.github+json" \
             -H "X-GitHub-Api-Version: 2022-11-28" \
-            -d "{\"event_type\": \"update-aetherpak\", \"client_payload\": {\"version\": \"${{ steps.hashes.outputs.version }}\", \"x86_url\": \"${{ steps.hashes.outputs.x86_url }}\", \"x86_sha256\": \"${{ steps.hashes.outputs.x86_sha256 }}\", \"aarch64_url\": \"${{ steps.hashes.outputs.aarch64_url }}\", \"aarch64_sha256\": \"${{ steps.hashes.outputs.aarch64_sha256 }}\" }}" \
+            -d "{\"event_type\": \"update-aetherpak\", \"client_payload\": {\"version\": \"${{ steps.hashes.outputs.version }}\", \"tag\": \"${{ steps.hashes.outputs.tag }}\", \"x86_url\": \"${{ steps.hashes.outputs.x86_url }}\", \"x86_sha256\": \"${{ steps.hashes.outputs.x86_sha256 }}\", \"aarch64_url\": \"${{ steps.hashes.outputs.aarch64_url }}\", \"aarch64_sha256\": \"${{ steps.hashes.outputs.aarch64_sha256 }}\" }}" \
             | cat
           echo "Dispatched update-aetherpak to flatpak-repo for ${{ steps.hashes.outputs.version }}"
 

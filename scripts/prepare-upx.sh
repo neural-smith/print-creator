@@ -12,6 +12,12 @@ case "$ARCH" in
   *) echo "UPX is not configured for $ARCH (supported: x86_64, aarch64)." >&2; exit 1 ;;
 esac
 mkdir -p "$(dirname "$DEST")"
+# Reuse a previously downloaded pinned UPX (e.g. restored from CI cache).
+if [[ -x "$DEST" ]] && "$DEST" --version 2>/dev/null | head -n 1 | grep -q "$VERSION"; then
+  echo "Using cached UPX $VERSION at $DEST"
+  chmod 755 "$DEST"
+  exit 0
+fi
 # Use RPC_UPX_BIN to point to a manually installed UPX (must be runnable inside
 # the Flatpak SDK, e.g. an official statically linked UPX release).
 if [[ -n "${RPC_UPX_BIN:-}" ]]; then
