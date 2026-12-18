@@ -63,3 +63,8 @@ __pycache__/
 /pkg/
 /web/pkg/
 /dist/web/
+
+# Local agent memory database (never commit).
+ai-memory.db
+ai-memory.db-shm
+ai-memory.db-wal
