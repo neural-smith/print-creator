@@ -146,7 +146,7 @@ jobs:
             echo "Install once, then \`flatpak update\` keeps you current:"
             echo ""
             echo "\`\`\`bash"
-            echo "flatpak install --user https://neural-smith.github.io/flatpak-repo/org.neural_smith.PrintCreator.flatpakref"
+            echo "flatpak install --user https://neural-smith.github.io/flatpak-repo/refs/org.neural_smith.PrintCreator-stable.flatpakref"
             echo "flatpak update --user org.neural_smith.PrintCreator"
             echo "\`\`\`"
             echo ""

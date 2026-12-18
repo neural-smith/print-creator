@@ -19,7 +19,7 @@ Inspired by digiKam's Print Creator, with compatible XML photo templates, a nati
 Print Creator is published as a signed, auto-updating Flatpak via the [neural-smith Flatpak Repository](https://neural-smith.github.io/flatpak-repo/):
 
 ```bash
-flatpak install --user https://neural-smith.github.io/flatpak-repo/org.neural_smith.PrintCreator.flatpakref
+flatpak install --user https://neural-smith.github.io/flatpak-repo/refs/org.neural_smith.PrintCreator-stable.flatpakref
 flatpak run org.neural_smith.PrintCreator
 flatpak update --user org.neural_smith.PrintCreator
 ```
