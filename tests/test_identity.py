@@ -17,9 +17,9 @@ class LinuxIdentityTests(unittest.TestCase):
         self.assertRegex(parts[-1], r'^[A-Za-z_][A-Za-z0-9_-]*$')
         self.assertNotIn('-', '.'.join(parts[:-1]))
 
-    def test_author_is_neural_smith_single_source(self):
+    def test_author_is_fptbb_single_source(self):
         cargo = tomllib.loads((ROOT / 'Cargo.toml').read_text())['package']
-        self.assertEqual(cargo['authors'], ['neural-smith'])
+        self.assertEqual(cargo['authors'], ['Lucas "fptbb" Oliveira <lucas@fptbb.com>'])
 
     def test_everything_uses_same_id(self):
         manifest = json.loads((ROOT / 'packaging/flatpak' / f'{APP_ID}.json').read_text())

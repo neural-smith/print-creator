@@ -10,7 +10,7 @@ Inspired by digiKam's Print Creator, with compatible XML photo templates, a nati
 - **Version:** 0.6.0
 - **Application ID:** `org.neural_smith.PrintCreator`
 - **Executable / Cargo package:** `print-creator`
-- **Author:** `neural-smith` (configured in [`Cargo.toml`](Cargo.toml))
+- **Author:** Lucas "fptbb" Oliveira <lucas@fptbb.com> ([@fptbb](https://github.com/fptbb), configured in [`Cargo.toml`](Cargo.toml))
 - **License:** GPL-3.0-or-later
 - **Platforms:** Linux x86_64 and aarch64 (Flatpak, AppImage, standalone ELF); WebAssembly browser app
 

@@ -44,11 +44,14 @@ class WebDistributionTests(unittest.TestCase):
         self.assertTrue((ROOT / 'web/site/sw.js').exists())
 
     def test_avoids_stale_namespaces_and_build_products(self):
+        # The author identity (fptbb) is intentional; what must never leak
+        # into sources is a machine-specific absolute home path.
         for dir in ('src','web','packaging','scripts'):
             for file in (ROOT / dir).rglob('*'):
                 if file.suffix in ('.rs','.sh','.js','.html','.py','.toml','.json','.yml'):
                     content = file.read_text(errors='ignore')
-                    self.assertNotIn('fptbb', content, file)
+                    self.assertNotIn('/home/fptbb', content, file)
+                    self.assertNotIn('/var/home/fptbb', content, file)
         ignore = (ROOT / '.gitignore').read_text()
         self.assertIn('/dist/', ignore)
         self.assertIn('/pkg/', ignore)

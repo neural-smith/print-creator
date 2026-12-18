@@ -4,6 +4,7 @@ pub mod model;
 pub mod template;
 pub mod layout;
 pub mod metadata;
+pub mod presets;
 pub mod render;
 pub mod pdf;
 #[cfg(not(target_arch = "wasm32"))]
