@@ -45,6 +45,7 @@ use crate::{
         CaptionType, ConflictRule, CropMode, ImageFormat, Layout, OutputTarget, Page, Photo,
         PrintJob, RectMm,
     },
+    presets::PresetStore,
     render,
     template::{self, TemplateDef},
     theme::{self, Appearance, Flavor},
@@ -76,8 +77,16 @@ impl AppAssets {
     }
 }
 
+/// Author avatar shown in the About dialog (fetched once from
+/// https://github.com/fptbb.png and embedded for offline use).
+const AUTHOR_AVATAR: &[u8] = include_bytes!("../../assets/icons/author-avatar.png");
+pub const AUTHOR_AVATAR_KEY: &str = "author-avatar.png";
+
 impl AssetSource for AppAssets {
     fn load(&self, path: &str) -> gpui_kit::Result<Option<std::borrow::Cow<'static, [u8]>>> {
+        if path == AUTHOR_AVATAR_KEY {
+            return Ok(Some(std::borrow::Cow::Borrowed(AUTHOR_AVATAR)));
+        }
         if let Ok(Some(bytes)) = ExtraIcons.load(path) {
             return Ok(Some(bytes));
         }
@@ -281,6 +290,10 @@ pub struct PrintCreatorView {
     in_caption_size: Entity<InputState>,
     in_output_path: Entity<InputState>,
     in_printer: Entity<InputState>,
+    in_preset_name: Entity<InputState>,
+    preset_name: String,
+    save_preset_default: bool,
+    presets: PresetStore,
     color_bg: Entity<ColorPickerState>,
     color_caption: Entity<ColorPickerState>,
     slider_backdrop: Entity<SliderState>,
@@ -494,12 +507,38 @@ fn selected_row<T>(items: &[T], value: &str, value_of: impl Fn(&T) -> &str) -> O
 
 impl PrintCreatorView {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut job = PrintJob::default();
-        if IS_WEB {
-            job.dpi = 150;
-            job.output.preserve_original_quality = true;
-            job.output.path = PathBuf::from("print-layout.pdf");
-        }
+        // A saved default profile replaces the stock job; photos it mentions
+        // that are gone (moved file, browser session without the import) are
+        // dropped so the document stays valid.
+        let presets = PresetStore::load();
+        let default_preset = presets.default_job();
+        let mut job = match &default_preset {
+            Some((_, job)) => {
+                let mut job = job.clone();
+                job.photos
+                    .retain(|photo| crate::metadata::photo_is_available(&photo.path));
+                job
+            }
+            None => {
+                let mut job = PrintJob::default();
+                if IS_WEB {
+                    job.dpi = 150;
+                    job.output.preserve_original_quality = true;
+                    job.output.path = PathBuf::from("print-layout.pdf");
+                }
+                job
+            }
+        };
+        let _ = &mut job;
+        let startup_status = if let Some(error) = &presets.load_error {
+            (error.clone(), true)
+        } else if let Some((name, _)) = &default_preset {
+            (format!("Loaded default preset “{name}”"), false)
+        } else if IS_WEB {
+            ("Import photos or drag them onto the page".into(), false)
+        } else {
+            ("Add photos to build your first layout".into(), false)
+        };
         let templates = template::builtin();
         let focus = cx.focus_handle().tab_stop(true);
 
@@ -564,6 +603,7 @@ impl PrintCreatorView {
             job.output.printer_name.as_deref().unwrap_or(""),
             "System default printer",
         );
+        let in_preset_name = text(window, cx, "", "Preset name");
 
         let color_bg = cx.new(|cx| {
             ColorPickerState::new(window, cx).default_value(hex_to_hsla(&job.background.clone()))
@@ -709,6 +749,10 @@ impl PrintCreatorView {
             in_caption_size,
             in_output_path,
             in_printer,
+            in_preset_name,
+            preset_name: String::new(),
+            save_preset_default: false,
+            presets,
             color_bg,
             color_caption,
             slider_backdrop,
@@ -735,12 +779,8 @@ impl PrintCreatorView {
             preview_pending: false,
             preview_deferred: false,
             preview_task: None,
-            status: if IS_WEB {
-                "Import photos or drag them onto the page".into()
-            } else {
-                "Add photos to build your first layout".into()
-            },
-            status_is_error: false,
+            status: startup_status.0,
+            status_is_error: startup_status.1,
             appearance,
             applied_flavor: None,
             #[cfg(target_arch = "wasm32")]
@@ -770,6 +810,14 @@ impl PrintCreatorView {
         #[cfg(not(target_arch = "wasm32"))]
         {
             view.start_theme_task(cx);
+        }
+        // Startup restored a job from a default preset: build the editors for
+        // its photos/frames (buttons that add or load do this themselves).
+        if !view.job.photos.is_empty() {
+            view.rebuild_photo_uis(window, cx);
+        }
+        if matches!(view.job.layout, Layout::Template { .. }) {
+            view.rebuild_frame_uis(window, cx);
         }
         view.apply_appearance(window, cx);
         view.sync_all(window, cx);
@@ -818,6 +866,16 @@ impl PrintCreatorView {
                 }),
             );
         }
+        subs.push(cx.subscribe_in(
+            &self.in_preset_name.clone(),
+            window,
+            |this, state, event, _window, cx| {
+                if matches!(event, InputEvent::Change) {
+                    this.preset_name = state.read(cx).value().to_string();
+                    cx.notify();
+                }
+            },
+        ));
         for (entity, color_field) in [
             (self.color_bg.clone(), true),
             (self.color_caption.clone(), false),
@@ -1559,6 +1617,75 @@ impl PrintCreatorView {
         self.rebuild_photo_uis(window, cx);
         self.rebuild_frame_uis(window, cx);
         self.sync_all(window, cx);
+        cx.notify();
+    }
+
+    // ---- presets / profiles ---------------------------------------------
+
+    fn save_preset(&mut self, cx: &mut Context<Self>) {
+        let name = self.preset_name.trim().to_string();
+        if name.is_empty() {
+            return;
+        }
+        self.presets
+            .upsert(&name, self.job.clone(), self.save_preset_default);
+        match self.presets.save() {
+            Ok(()) => {
+                let suffix = if self.presets.is_default(&name) {
+                    " as the default profile"
+                } else {
+                    ""
+                };
+                self.set_status(format!("Saved preset “{name}”{suffix}"), false);
+            }
+            Err(e) => self.set_status(format!("Couldn't save the preset. {e:#}"), true),
+        }
+        cx.notify();
+    }
+
+    fn load_preset(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(preset) = self.presets.get(name) else {
+            return;
+        };
+        let mut job = preset.job.clone();
+        let before = job.photos.len();
+        job.photos
+            .retain(|photo| crate::metadata::photo_is_available(&photo.path));
+        let dropped = before - job.photos.len();
+        self.load_job(job, window, cx);
+        self.set_status(
+            if dropped == 0 {
+                format!("Loaded preset “{name}”")
+            } else {
+                format!("Loaded preset “{name}” · {dropped} missing photo(s) skipped")
+            },
+            false,
+        );
+        cx.notify();
+    }
+
+    fn delete_preset(&mut self, name: &str, cx: &mut Context<Self>) {
+        self.presets.remove(name);
+        match self.presets.save() {
+            Ok(()) => self.set_status(format!("Deleted preset “{name}”"), false),
+            Err(e) => self.set_status(format!("Couldn't update presets. {e:#}"), true),
+        }
+        cx.notify();
+    }
+
+    fn toggle_preset_default(&mut self, name: &str, cx: &mut Context<Self>) {
+        self.presets.toggle_default(name);
+        match self.presets.save() {
+            Ok(()) => self.set_status(
+                if self.presets.is_default(name) {
+                    format!("“{name}” is now the default profile")
+                } else {
+                    format!("“{name}” is no longer the default profile")
+                },
+                false,
+            ),
+            Err(e) => self.set_status(format!("Couldn't update presets. {e:#}"), true),
+        }
         cx.notify();
     }
 
@@ -2353,9 +2480,21 @@ impl PrintCreatorView {
                 .child(
                     v_flex()
                         .gap_2()
+                        .items_start()
                         .child(div().text_lg().font_semibold().child(crate::APP_NAME))
                         .child(format!("Version {}", env!("CARGO_PKG_VERSION")))
-                        .child(format!("Author: {}", env!("CARGO_PKG_AUTHORS")))
+                        .child(
+                            h_flex()
+                                .items_center()
+                                .gap_2()
+                                .child(
+                                    img(AUTHOR_AVATAR_KEY)
+                                        .id("author-avatar")
+                                        .size(px(20.0))
+                                        .rounded_full(),
+                                )
+                                .child(format!("Author: {}", env!("CARGO_PKG_AUTHORS"))),
+                        )
                         .child(format!("License: {}", env!("CARGO_PKG_LICENSE")))
                         .child(
                             div()
