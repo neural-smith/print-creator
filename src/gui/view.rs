@@ -871,6 +871,7 @@ impl PrintCreatorView {
                                     .child(Input::new(&self.in_font_family).small()),
                             )
                             .child({
+                                #[allow(unused_mut)]
                                 let mut b = Button::new("choose-font")
                                     .outline()
                                     .small()
@@ -879,7 +880,7 @@ impl PrintCreatorView {
                                         #[cfg(not(target_arch = "wasm32"))]
                                         this.start_dialog(DialogKind::FontFile, window, cx);
                                         #[cfg(target_arch = "wasm32")]
-                                        let _ = (window, cx);
+                                        let _ = (this, window, cx);
                                     }));
                                 #[cfg(not(target_arch = "wasm32"))]
                                 {
@@ -1643,7 +1644,7 @@ impl Render for PrintCreatorView {
                     }
                 }
                 #[cfg(target_arch = "wasm32")]
-                let _ = (paths, window, cx);
+                let _ = (this, paths, window, cx);
             }))
             .size_full()
             .v_flex()

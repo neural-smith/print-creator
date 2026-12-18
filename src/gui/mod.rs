@@ -16,14 +16,16 @@ use std::{path::PathBuf, sync::Arc};
 
 use gpui_kit::assets::IconName;
 use gpui_kit::base::{h_flex, v_flex};
+// Toolbar menus and export notifications exist only on the desktop target.
+#[cfg(not(target_arch = "wasm32"))]
+use gpui_kit::component::{button::DropdownButton, notification::Notification};
 use gpui_kit::base::{ElementExt as _, StyledExt as _};
 use gpui_kit::component::{
     accordion::Accordion,
-    button::{Button, ButtonVariants, DropdownButton},
+    button::{Button, ButtonVariants},
     checkbox::Checkbox,
     form::{Field, Form},
     input::{Input, InputEvent, InputState, NumberInput},
-    notification::Notification,
     pagination::Pagination,
     radio::RadioGroup,
     select::{Select, SelectEvent, SelectState},
@@ -317,6 +319,7 @@ pub struct PrintCreatorView {
 
     status: String,
     status_is_error: bool,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     recent_image_dir: PathBuf,
     pdf_path: PathBuf,
     image_dir: PathBuf,
@@ -332,8 +335,10 @@ pub struct PrintCreatorView {
     #[cfg(not(target_arch = "wasm32"))]
     _theme_task: Option<Task<()>>,
 
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     export_task: Option<Task<()>>,
     exporting: bool,
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     import_task: Option<Task<()>>,
     importing: bool,
     #[cfg(not(target_arch = "wasm32"))]
@@ -1559,6 +1564,7 @@ impl PrintCreatorView {
 
     // ---- photos ------------------------------------------------------------
 
+    #[cfg_attr(target_arch = "wasm32", allow(dead_code))] // native scan_and_add only
     fn append_photo_paths(
         &mut self,
         paths: Vec<PathBuf>,
@@ -1568,9 +1574,9 @@ impl PrintCreatorView {
         if paths.is_empty() {
             return;
         }
-        let first = &paths[0];
         #[cfg(not(target_arch = "wasm32"))]
         {
+            let first = &paths[0];
             self.recent_image_dir =
                 paths::existing_dialog_directory(first, &paths::documents_dir());
         }
@@ -1597,11 +1603,15 @@ impl PrintCreatorView {
         cx.notify();
     }
 
+    // Web-only seam: called by the browser entry point (web_app.rs) through
+    // the JS bridge, so a native build legitimately never uses them.
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub(crate) fn show_error(&mut self, msg: String, cx: &mut Context<Self>) {
         self.set_status(msg, true);
         cx.notify();
     }
 
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub(crate) fn add_web_image(
         &mut self,
         path: PathBuf,
@@ -1626,6 +1636,7 @@ impl PrintCreatorView {
         cx.notify();
     }
 
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub(crate) fn apply_web_project(
         &mut self,
         job: PrintJob,
@@ -1636,6 +1647,7 @@ impl PrintCreatorView {
         self.set_status("Project restored with its embedded photos", false);
     }
 
+    #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
     pub(crate) fn apply_web_templates(
         &mut self,
         xml: &str,
@@ -2274,6 +2286,7 @@ impl PrintCreatorView {
         self.start_dialog(DialogKind::AddImages, window, cx);
         #[cfg(target_arch = "wasm32")]
         {
+            let _ = cx;
             let _ = window;
             crate::web_app::open_photos();
         }
@@ -2428,7 +2441,7 @@ fn contain_rect(bounds: Bounds<Pixels>, image_size: (u32, u32)) -> Bounds<Pixels
 mod preview_guide_tests {
     // Scoped imports only: a glob would pull GPUI's `#[gpui::test]` macro
     // into scope and shadow the builtin `#[test]` attribute.
-    use super::{bnd, contain_rect, preview_layout_area, preview_mm_rect};
+    use super::{bnd, preview_layout_area, preview_mm_rect};
     use crate::model::{Layout, Page, PrintJob, RectMm};
     use gpui_kit::{point, px, size, ExternalPaths};
     use std::path::PathBuf;

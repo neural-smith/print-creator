@@ -140,12 +140,16 @@ fn read_desktop_theme() -> Option<Flavor> {
     portal.or_else(read_kdeglobals)
 }
 
+// Desktop-appearance probing is native-only (see watch_desktop); the
+// helpers below are exercised by the native build and its unit tests.
+#[cfg(not(target_arch = "wasm32"))]
 #[cfg(not(all(target_os = "linux", not(target_arch = "wasm32"))))]
 fn read_desktop_theme() -> Option<Flavor> {
     None
 }
 
 /// Portal convention: 1=prefer dark, 2=prefer light, 0=no preference.
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_portal_scheme(output: &str) -> Option<Flavor> {
     let (_, suffix) = output.split_once("uint32")?;
     let number: String = suffix
@@ -172,6 +176,7 @@ fn read_kdeglobals() -> Option<Flavor> {
 }
 
 /// Prefer the actual window background over theme names, which may be custom.
+#[cfg(not(target_arch = "wasm32"))]
 fn parse_kdeglobals(config: &str) -> Option<Flavor> {
     let mut section = "";
     let mut scheme = None;
