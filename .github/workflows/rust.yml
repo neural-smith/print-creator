@@ -21,10 +21,11 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
       - name: Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y pkg-config libxkbcommon-dev libwayland-dev libx11-dev libasound2-dev libssl-dev
+          sudo apt-get install -y pkg-config clang libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libxcb1-dev libfontconfig-dev libfreetype-dev libssl-dev libzstd-dev
       - name: Check desktop and CLI
         run: cargo check --all-targets --all-features
       - name: Run tests
@@ -65,13 +66,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Install packaging dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y \
             flatpak flatpak-builder ostree patchelf desktop-file-utils file curl \
-            pkg-config libxkbcommon-dev libwayland-dev libx11-dev \
-            libasound2-dev libssl-dev libfuse2t64
+            pkg-config clang libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev \
+            libxcb1-dev libfontconfig-dev libfreetype-dev libssl-dev libzstd-dev libvulkan1 libfuse2t64
           flatpak remote-add --user --if-not-exists \
             flathub https://dl.flathub.org/repo/flathub.flatpakrepo
       - name: Verify native runner matches target architecture
@@ -89,9 +91,22 @@ jobs:
           python3 scripts/generate-metadata.py --output-dir dist/desktop
           desktop-file-validate dist/desktop/org.neural_smith.PrintCreator.desktop
           python3 -c "import xml.etree.ElementTree as ET; ET.parse('dist/desktop/org.neural_smith.PrintCreator.metainfo.xml')"
+      - name: Cache flatpak-builder downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/flatpak-builder
+          key: flatpak-builder-${{ matrix.variant.arch }}-${{ hashFiles('packaging/flatpak/org.neural_smith.PrintCreator.json', 'Cargo.lock') }}
+          restore-keys: |
+            flatpak-builder-${{ matrix.variant.arch }}-
       - name: Build Flatpak and AppImage
         # Run explicitly via Bash as a safeguard against ZIP extraction removing the executable bit.
+        # The Flatpak builds from source inside flatpak-builder; the smoke
+        # test installs the bundle into an isolated Flatpak home and runs it.
+        env:
+          RPC_FLATPAK_SMOKE_TEST: "1"
         run: bash ./scripts/build-all.sh
+      - name: Verify native binary fits the Flatpak runtime glibc ceiling
+        run: bash ./scripts/check-glibc-ceiling.sh target/release/print-creator
       - name: Confirm Linux packages and standalone binary exist
         shell: bash
         run: |
@@ -116,21 +131,6 @@ jobs:
           fi
           (cd dist/packages && sha256sum -- *.flatpak *.AppImage *-linux > "SHA256SUMS-$(uname -m)")
           (cd dist/packages && sha256sum --check "SHA256SUMS-$(uname -m)")
-      - name: Archive the already-built unsigned Flatpak OSTree repository
-        shell: bash
-        run: |
-          set -euo pipefail
-          test -s dist/flatpak-repo/config
-          ostree --repo=dist/flatpak-repo rev-parse app/org.neural_smith.PrintCreator/$(uname -m)/master
-          tar -C dist/flatpak-repo -czf dist/flatpak-ostree-repo.tar.gz .
-          tar -tzf dist/flatpak-ostree-repo.tar.gz > /dev/null
-      - name: Upload Flatpak OSTree repository for Pages (not a public release asset)
-        uses: actions/upload-artifact@v4
-        with:
-          name: print-creator-flatpak-ostree-${{ matrix.variant.arch }}
-          path: dist/flatpak-ostree-repo.tar.gz
-          if-no-files-found: error
-          retention-days: 7
       - name: Attest Linux release artifacts (signed SLSA build provenance)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: actions/attest@v4

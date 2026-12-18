@@ -11,7 +11,7 @@ Inspired by digiKam's Print Creator, with compatible XML photo templates, a nati
 - **Application ID:** `org.neural_smith.PrintCreator`
 - **Executable / Cargo package:** `print-creator`
 - **Author:** `neural-smith` (configured in [`Cargo.toml`](Cargo.toml))
-- **License:** GPL-2.0-or-later
+- **License:** GPL-3.0-or-later
 - **Platforms:** Linux x86_64 and aarch64 (Flatpak, AppImage, standalone ELF); WebAssembly browser app
 
 ## Installation (Recommended: Flatpak)
@@ -106,4 +106,4 @@ web/                 WebAssembly browser editor source
 
 ## License
 
-GPL-2.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-or-later. See [LICENSE](LICENSE).

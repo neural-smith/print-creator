@@ -3,7 +3,7 @@ name = "print-creator"
 version = "0.5.26"
 edition = "2021"
 authors = ["neural-smith"]
-license = "GPL-2.0-or-later"
+license = "GPL-3.0-or-later"
 description = "Standalone photo print-layout creator compatible with digiKam Print Creator XML templates"
 readme = "README.md"
 
@@ -12,9 +12,12 @@ crate-type = ["rlib", "cdylib"]
 
 [features]
 default = ["gui"]
-gui = ["dep:eframe", "dep:rfd"]
-# Web uses the exact same layout and PDF engines as desktop, with browser adapters.
-web = ["dep:eframe", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys", "dep:base64", "dep:font8x8", "dep:console_error_panic_hook"]
+# Desktop and browser share one GPUI Kit view; platform code stays behind
+# cfg(target_arch = "wasm32") seams in gui.rs / web_app.rs.
+gui = ["dep:gpui-kit"]
+web = ["dep:gpui-kit", "dep:wasm-bindgen", "dep:wasm-bindgen-futures", "dep:js-sys", "dep:web-sys", "dep:base64", "dep:font8x8", "dep:console_error_panic_hook"]
+# Opt-in screenshot/inspection driver for development (not shipped enabled).
+driver = ["dep:gpui-kit", "gpui-kit/driver"]
 
 [dependencies]
 anyhow = "1.0"
@@ -24,21 +27,19 @@ image = { version = "0.25", features = ["jpeg", "png", "tiff", "webp", "bmp"] }
 flate2 = "1.0"
 kamadak-exif = "0.6"
 roxmltree = "0.20"
+gpui-kit = { version = "1.0.0", optional = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 clap = { version = "4.5", features = ["derive"] }
 walkdir = "2.5"
 imageproc = "0.25"
 ab_glyph = "0.2"
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow", "x11", "wayland"], optional = true }
-rfd = { version = "0.15", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-eframe = { version = "0.31", default-features = false, features = ["default_fonts", "glow"], optional = true }
 wasm-bindgen = { version = "0.2", optional = true }
 wasm-bindgen-futures = { version = "0.4", optional = true }
 js-sys = { version = "0.3", optional = true }
-web-sys = { version = "0.3", features = ["Window", "Document", "HtmlElement", "HtmlCanvasElement", "Element", "Location"], optional = true }
+web-sys = { version = "0.3", features = ["Window", "Document", "HtmlElement", "HtmlCanvasElement", "Element", "Location", "MediaQueryList"], optional = true }
 base64 = { version = "0.22", optional = true }
 font8x8 = { version = "0.3", optional = true }
 console_error_panic_hook = { version = "0.1", optional = true }
@@ -47,8 +48,31 @@ console_error_panic_hook = { version = "0.1", optional = true }
 [dev-dependencies]
 tempfile = "3.13"
 
+# GPUI Kit's documented development profile: optimize the framework crates
+# so `cargo run` stays responsive while app code remains a debug build.
+[profile.dev.package]
+# Our own render/export path and the image pipeline it dominates must also
+# run optimized in debug builds, or `cargo run` preview/export appears to
+# stall on multi-photo jobs (image resizing at opt-level 0 is 10-50x slower).
+# opt-level 2 (not 3) keeps the first-build compile time sane; the runtime
+# difference for this workload is negligible.
+print-creator = { opt-level = 2 }
+image = { opt-level = 2 }
+imageproc = { opt-level = 2 }
+gpui = { opt-level = 2 }
+gpui-base = { opt-level = 2 }
+gpui-component = { opt-level = 2 }
+gpui-kit = { opt-level = 2 }
+gpui-kit-assets = { opt-level = 2 }
+gpui_platform = { opt-level = 2 }
+taffy = { opt-level = 2 }
+ttf-parser = { opt-level = 2 }
+
 [profile.release]
 lto = "thin"
+# Single codegen unit + thin LTO measurably shrinks this binary (~10 MB);
+# dependency crates are compiled once and cached in CI, so the slower
+# final link is the right trade for a distributable binary.
 codegen-units = 1
 strip = true
 

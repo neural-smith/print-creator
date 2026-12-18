@@ -1,3 +1,5 @@
+#![recursion_limit = "512"]
+
 pub mod model;
 pub mod template;
 pub mod layout;
@@ -10,7 +12,7 @@ pub mod output;
 pub mod paths;
 #[cfg(any(feature="gui", feature="web"))]
 pub mod theme;
-#[cfg(all(feature="gui", not(target_arch="wasm32")))]
+#[cfg(any(feature="gui", feature="web"))]
 pub mod gui;
 #[cfg(all(feature="web", target_arch="wasm32"))]
 pub mod web_assets;

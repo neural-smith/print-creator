@@ -1,34 +1,25 @@
-# Print Creator — KDE-style appearance
+# Print Creator — appearance
 
-This patch reworks **only the egui UI**. It is **Breeze-inspired**, not a Qt or KDE
-QStyle integration. Native KDE's exact application style cannot be inherited
-by egui without replacing the widget toolkit.
+The desktop and browser UIs are GPUI Kit views (`src/gui.rs`) styled entirely
+from GPUI Component theme tokens — no bespoke widget painting, no embedded
+palettes in view code.
 
-- Compact toolbar and status bar with a subtle border and native-like hierarchy
-- Document-viewer-style recessed preview, keeping physical paper guides
-- Five bordered settings groups with smaller section titles and sapphire rules
-- Consistent 4 px rounded controls, subtle outlines, active slider tracks
-- **Catppuccin Mocha Sapphire** (dark) and **Latte Sapphire** (light)
-- Existing KDE/XDG Portal theme switching and manual override are retained
-- No change to export, print, PDF, cropping, CLI, metadata, Flatpak, AppImage,
-  WebAssembly build scripts, release workflows or application ID
-
-## Installing the patch
-
-From the project root, extract the patch archive, then run:
-
-```bash
-bash print-creator-kde-style-patch/apply.sh .
-```
-
-To validate:
-
-```bash
-python3 -m unittest discover -s tests -p 'test_kde_style.py'
-cargo check --all-targets --all-features
-cargo test --all-features
-cargo run --release
-```
-
-The application's current Cargo package version is intentionally unchanged.
-Use a new version/tag when publishing an immutable release.
+- **Catppuccin Mocha** (dark) and **Catppuccin Latte** (light) themes,
+  vendored from GPUI Kit's `themes/` directory into
+  `assets/themes/catppuccin.json` and registered at startup
+  (`src/theme.rs::apply_flavor`).
+- **Follow desktop / Dark / Light** appearance choice in the header.
+  "Follow desktop" resolves against the XDG appearance portal with
+  `kdeglobals` as fallback (`theme::watch_desktop`), because some Linux
+  compositors don't deliver native theme events to the window reliably.
+  Manual choices always win.
+- Layout follows the GPUI Kit Design Guides: document-workspace shell
+  (toolbar, resizable inspector sidebar, preview workspace, status bar),
+  sentence-case copy, one primary action (Export), visible labels and help
+  text, designed empty/loading/error states. Colors come from
+  `cx.theme()` semantic tokens only.
+- Preview guides (paper edge, image frames) are UI-only overlays painted
+  from theme `primary`/`warning` tokens; they never reach the rendered
+  page, PDF, or page images.
+- No change to export, print, PDF, cropping, CLI, metadata, Flatpak,
+  AppImage, or the application ID from the appearance layer.

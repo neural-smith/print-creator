@@ -1,4 +1,4 @@
-import init, {import_image, import_project, import_template_xml} from './pkg/print_creator.js';
+import init, {run, import_image, import_project, import_template_xml} from './pkg/print_creator.js';
 
 const notice = document.getElementById('browser-message');
 const photos = document.getElementById('photo-picker');
@@ -101,13 +101,35 @@ window.addEventListener('drop',async e=>{
   } catch(error) {showError(error);}
 });
 
+// GPUI Web drives keyboard/IME through a hidden 1x1 <input> it appends to
+// <body> and focuses on pointerdown. On touch-only devices that pops the
+// on-screen keyboard over the canvas; mark that field readonly so the
+// keyboard stays closed while key events still reach the app.
+if (window.matchMedia?.('(hover: none) and (pointer: coarse)').matches) {
+  const tame = node => {
+    if (node.tagName === 'INPUT') {
+      node.readOnly = true;
+      node.setAttribute('inputmode', 'none');
+    }
+  };
+  document.querySelectorAll('input').forEach(tame);
+  new MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) tame(node);
+  }).observe(document.body, {childList: true});
+}
+
 try {
   await init();
-  running=true;
+  // Icons load on demand from <endpoint>/assets/icons/... (see build-web.sh).
+  const endpoint = new URL('.', location.href).href.replace(/\/$/, '');
+  run(endpoint);
+  running = true;
+  document.getElementById('startup-status')?.remove();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     navigator.serviceWorker.register('./sw.js').catch(console.warn);
   }
 } catch(error) {
-  document.getElementById('startup-status').textContent = `WebAssembly startup failed: ${error}`;
+  const status = document.getElementById('startup-status');
+  if (status) status.textContent = `WebAssembly startup failed: ${error}`;
   showError(error);
 }
