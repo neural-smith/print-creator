@@ -59,7 +59,14 @@ echo "Created: $BUNDLE"
 if [[ "${RPC_FLATPAK_SMOKE_TEST:-0}" == 1 ]]; then
   SMOKE_HOME="$(mktemp -d)"
   trap 'rm -rf "$SMOKE_HOME"' EXIT
-  XDG_DATA_HOME="$SMOKE_HOME" flatpak install --user --noninteractive -y "$BUNDLE" >/dev/null
-  XDG_DATA_HOME="$SMOKE_HOME" flatpak run --user "$ID" --version
+  # The isolated home has no remotes yet: register Flathub and install the
+  # pinned runtime first, otherwise the bundle install cannot resolve it
+  # (the default user installation's runtime is invisible under XDG_DATA_HOME).
+  RUNTIME_VERSION="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["runtime-version"])' "$STAGE/manifest.json")"
+  export XDG_DATA_HOME="$SMOKE_HOME"
+  flatpak --user remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak install --user --noninteractive -y flathub "org.freedesktop.Platform//${RUNTIME_VERSION}" >/dev/null
+  flatpak install --user --noninteractive -y "$BUNDLE" >/dev/null
+  flatpak run --user "$ID" --version
   echo "Flatpak smoke test passed (isolated install in $SMOKE_HOME)."
 fi
