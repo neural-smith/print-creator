@@ -928,6 +928,107 @@ impl PrintCreatorView {
         section.into_any_element()
     }
 
+    fn render_presets_section(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let mut section = v_flex()
+            .gap_3()
+            .child(Form::new().child(
+                Field::new()
+                    .label("Save current settings as a preset")
+                    .child(
+                        h_flex()
+                            .gap_2()
+                            .child(
+                                div()
+                                    .flex_1()
+                                    .min_w_0()
+                                    .child(Input::new(&self.in_preset_name).small()),
+                            )
+                            .child(
+                                Button::new("save-preset")
+                                    .outline()
+                                    .small()
+                                    .label("Save preset")
+                                    .disabled(self.preset_name.trim().is_empty())
+                                    .on_click(cx.listener(|this, _, _, cx| this.save_preset(cx))),
+                            ),
+                    ),
+            ))
+            .child(
+                Checkbox::new("save-preset-default")
+                    .label("Make it the default profile")
+                    .checked(self.save_preset_default)
+                    .on_change(cx.listener(|this, checked, _, cx| {
+                        this.save_preset_default = *checked;
+                        cx.notify();
+                    })),
+            )
+            .child(self.help_text(
+                &format!(
+                    "The default profile is loaded when Print Creator starts. Stored in {}.",
+                    PresetStore::storage_description()
+                ),
+                cx,
+            ));
+
+        if self.presets.presets.is_empty() {
+            section = section.child(self.help_text("No saved presets yet.", cx));
+        } else {
+            let mut list = v_flex().gap_1().w_full();
+            for preset in self.presets.presets.clone() {
+                let name = preset.name.clone();
+                let is_default = self.presets.is_default(&name);
+                let load_id = name.clone();
+                let default_id = name.clone();
+                let delete_id = name.clone();
+                list = list.child(
+                    h_flex()
+                        .gap_1()
+                        .items_center()
+                        .child(
+                            div().flex_1().min_w_0().child(
+                                Button::new((ElementId::from("preset-load"), SharedString::from(load_id.clone())))
+                                    .ghost()
+                                    .small()
+                                    .w_full()
+                                    .label(name.clone())
+                                    .tooltip("Load this preset")
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.load_preset(&load_id, window, cx)
+                                    })),
+                            ),
+                        )
+                        .child(
+                            Button::new((ElementId::from("preset-default"), SharedString::from(default_id.clone())))
+                                .ghost()
+                                .small()
+                                .icon(IconName::Star)
+                                .toggled(is_default)
+                                .tooltip(if is_default {
+                                    "Default profile (click to unset)"
+                                } else {
+                                    "Set as default profile"
+                                })
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.toggle_preset_default(&default_id, cx)
+                                })),
+                        )
+                        .child(
+                            Button::new((ElementId::from("preset-delete"), SharedString::from(delete_id.clone())))
+                                .ghost()
+                                .small()
+                                .icon(IconName::X)
+                                .tooltip("Delete this preset")
+                                .on_click(cx.listener(move |this, _, _, cx| {
+                                    this.delete_preset(&delete_id, cx)
+                                })),
+                        ),
+                );
+            }
+            section = section.child(list);
+        }
+        section.into_any_element()
+    }
+
     fn render_output_section(&mut self, cx: &mut Context<Self>) -> AnyElement {
         #[cfg(not(target_arch = "wasm32"))]
         {
@@ -1582,6 +1683,16 @@ impl Render for PrintCreatorView {
         let photos_title = self.section_title("Photos", &photos_summary, cx);
         let captions_title = self.section_title("Captions", &captions_summary, cx);
         let output_title = self.section_title("Output", &output_summary, cx);
+        let presets_content = self.render_presets_section(cx);
+        let presets_summary = match &self.presets.default_name {
+            Some(name) => format!(
+                "{} saved · default “{}”",
+                self.presets.presets.len(),
+                name
+            ),
+            None => format!("{} saved", self.presets.presets.len()),
+        };
+        let presets_title = self.section_title("Presets", &presets_summary, cx);
 
         let open = [
             self.open_sections.contains(&0),
@@ -1589,6 +1700,7 @@ impl Render for PrintCreatorView {
             self.open_sections.contains(&2),
             self.open_sections.contains(&3),
             self.open_sections.contains(&4),
+            self.open_sections.contains(&5),
         ];
         let inspector = Accordion::new("inspector")
             .multiple(true)
@@ -1604,7 +1716,8 @@ impl Render for PrintCreatorView {
                     .open(open[3])
                     .child(captions_content)
             })
-            .item(move |item| item.title(output_title).open(open[4]).child(output_content));
+            .item(move |item| item.title(output_title).open(open[4]).child(output_content))
+            .item(move |item| item.title(presets_title).open(open[5]).child(presets_content));
 
         let sidebar = div()
             .id("inspector-scroll")
