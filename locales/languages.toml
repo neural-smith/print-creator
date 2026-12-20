@@ -1,0 +1,8 @@
+# Native display names for the language picker.
+# Add a line when adding a PO file; the id is the PO file stem.
+
+[en]
+name = "English"
+
+[pt_BR]
+name = "Português (Brasil)"

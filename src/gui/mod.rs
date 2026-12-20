@@ -17,8 +17,6 @@ use std::{path::PathBuf, sync::Arc};
 use gpui_kit::assets::IconName;
 use gpui_kit::base::{h_flex, v_flex};
 // Toolbar menus and export notifications exist only on the desktop target.
-#[cfg(not(target_arch = "wasm32"))]
-use gpui_kit::component::{button::DropdownButton, notification::Notification};
 use gpui_kit::base::{ElementExt as _, StyledExt as _};
 use gpui_kit::component::{
     accordion::Accordion,
@@ -34,6 +32,8 @@ use gpui_kit::component::{
     status_bar::StatusBar,
     ActiveTheme, Disableable, Icon, IndexPath, Sizable, WindowExt,
 };
+#[cfg(not(target_arch = "wasm32"))]
+use gpui_kit::component::{button::DropdownButton, notification::Notification};
 use gpui_kit::component::{
     color_picker::{ColorPicker, ColorPickerEvent, ColorPickerState},
     searchable_list::{SearchableListItem, SearchableVec},
@@ -50,6 +50,7 @@ use crate::{
     template::{self, TemplateDef},
     theme::{self, Appearance, Flavor},
 };
+use crate::{tr, trf, trn};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{output, paths};
@@ -171,6 +172,7 @@ enum FrameField {
 #[derive(Clone, Copy, PartialEq)]
 enum SelectTag {
     Appearance,
+    Language,
     PagePreset,
     Template,
     CaptionKind,
@@ -301,6 +303,8 @@ pub struct PrintCreatorView {
     slider_web_dpi: Entity<SliderState>,
 
     sel_appearance: Entity<SelectState<SearchableVec<LabeledItem>>>,
+    sel_language: Entity<SelectState<SearchableVec<LabeledItem>>>,
+    language_choice: Option<String>,
     sel_page: Entity<SelectState<SearchableVec<PageItem>>>,
     sel_template: Entity<SelectState<SearchableVec<TemplateItem>>>,
     sel_caption_kind: Entity<SelectState<SearchableVec<LabeledItem>>>,
@@ -451,24 +455,24 @@ fn page_preset_name(page: Page) -> String {
             }
         }
     }
-    "Custom".into()
+    tr!("Custom").into()
 }
 
 fn output_target_name(target: OutputTarget) -> &'static str {
     match target {
-        OutputTarget::Pdf => "PDF file",
-        OutputTarget::Images => "Page images",
-        OutputTarget::Gimp => "GIMP pages",
-        OutputTarget::Printer => "Printer (CUPS)",
+        OutputTarget::Pdf => tr!("PDF file"),
+        OutputTarget::Images => tr!("Page images"),
+        OutputTarget::Gimp => tr!("GIMP pages"),
+        OutputTarget::Printer => tr!("Printer (CUPS)"),
     }
 }
 
 fn export_action_label(target: OutputTarget) -> &'static str {
     match target {
-        OutputTarget::Pdf => "Export PDF",
-        OutputTarget::Images => "Export pages",
-        OutputTarget::Gimp => "Export to GIMP",
-        OutputTarget::Printer => "Print",
+        OutputTarget::Pdf => tr!("Export PDF"),
+        OutputTarget::Images => tr!("Export pages"),
+        OutputTarget::Gimp => tr!("Export to GIMP"),
+        OutputTarget::Printer => tr!("Print"),
     }
 }
 
@@ -477,12 +481,15 @@ fn template_items(templates: &[TemplateDef]) -> Vec<TemplateItem> {
         .iter()
         .map(|t| TemplateItem {
             name: SharedString::from(t.name.clone()),
-            label: SharedString::from(format!(
-                "{} — {:.2} × {:.2} cm ({} photos)",
-                t.label,
-                t.paper.width_mm / 10.0,
-                t.paper.height_mm / 10.0,
-                t.slots.len()
+            label: SharedString::from(trf!(
+                "{label} — {width} × {height} cm ({photos})",
+                label = t.label,
+                width = format!("{:.2}", t.paper.width_mm / 10.0),
+                height = format!("{:.2}", t.paper.height_mm / 10.0),
+                photos = crate::i18n::fill(
+                    trn!("{count} photo", "{count} photos", t.slots.len() as u64),
+                    &[("count", t.slots.len().to_string())]
+                )
             )),
         })
         .collect()
@@ -498,6 +505,36 @@ fn labeled_items(pairs: &[(&str, &str)]) -> Vec<LabeledItem> {
         .collect()
 }
 
+fn language_items() -> Vec<LabeledItem> {
+    let mut items = vec![LabeledItem {
+        label: SharedString::from(crate::tr!("Follow system")),
+        value: SharedString::from("system"),
+    }];
+    for locale in crate::i18n::available() {
+        items.push(LabeledItem {
+            label: SharedString::from(locale.name),
+            value: SharedString::from(locale.id),
+        });
+    }
+    items
+}
+
+/// Replace a select's items in the current language, keeping its value.
+fn reset_labeled_select(
+    entity: &Entity<SelectState<SearchableVec<LabeledItem>>>,
+    items: Vec<LabeledItem>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    let current = entity.read(cx).selected_value().cloned();
+    entity.update(cx, |state, cx| {
+        state.set_items(SearchableVec::new(items), window, cx);
+        if let Some(value) = current {
+            state.set_selected_value(&value, window, cx);
+        }
+    });
+}
+
 fn selected_row<T>(items: &[T], value: &str, value_of: impl Fn(&T) -> &str) -> Option<IndexPath> {
     items
         .iter()
@@ -507,6 +544,12 @@ fn selected_row<T>(items: &[T], value: &str, value_of: impl Fn(&T) -> &str) -> O
 
 impl PrintCreatorView {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // Resolve the interface language before building any control:
+        // an explicit saved choice wins, otherwise the desktop environment
+        // variables or browser preferences decide (see i18n::resolve_startup).
+        let (_startup_locale, language_choice) = crate::i18n::resolve_startup();
+        // GPUI Component's own strings follow the same locale.
+        gpui_kit::component::set_locale(crate::i18n::current().bcp47);
         // A saved default profile replaces the stock job; photos it mentions
         // that are gone (moved file, browser session without the import) are
         // dropped so the document stays valid.
@@ -533,11 +576,14 @@ impl PrintCreatorView {
         let startup_status = if let Some(error) = &presets.load_error {
             (error.clone(), true)
         } else if let Some((name, _)) = &default_preset {
-            (format!("Loaded default preset “{name}”"), false)
+            (trf!("Loaded default preset “{name}”", name = name), false)
         } else if IS_WEB {
-            ("Import photos or drag them onto the page".into(), false)
+            (
+                tr!("Import photos or drag them onto the page").into(),
+                false,
+            )
         } else {
-            ("Add photos to build your first layout".into(), false)
+            (tr!("Add photos to build your first layout").into(), false)
         };
         let templates = template::builtin();
         let focus = cx.focus_handle().tab_stop(true);
@@ -594,16 +640,16 @@ impl PrintCreatorView {
             if IS_WEB {
                 "print-layout.pdf"
             } else {
-                "Choose a PDF filename"
+                tr!("Choose a PDF filename")
             },
         );
         let in_printer = text(
             window,
             cx,
             job.output.printer_name.as_deref().unwrap_or(""),
-            "System default printer",
+            tr!("System default printer"),
         );
-        let in_preset_name = text(window, cx, "", "Preset name");
+        let in_preset_name = text(window, cx, "", tr!("Preset name"));
 
         let color_bg = cx.new(|cx| {
             ColorPickerState::new(window, cx).default_value(hex_to_hsla(&job.background.clone()))
@@ -648,6 +694,24 @@ impl PrintCreatorView {
                 cx,
             )
         });
+        let language_items = language_items();
+        let language_index = language_choice
+            .as_deref()
+            .and_then(|choice| {
+                language_items
+                    .iter()
+                    .position(|item| item.value.as_ref() == choice)
+            })
+            .map(|ix| IndexPath::default().row(ix))
+            .or(Some(IndexPath::default().row(0)));
+        let sel_language = cx.new(|cx| {
+            SelectState::new(
+                SearchableVec::new(language_items),
+                language_index,
+                window,
+                cx,
+            )
+        });
         let page_items: Vec<PageItem> = PAGE_PRESETS
             .iter()
             .filter_map(|name| {
@@ -678,11 +742,11 @@ impl PrintCreatorView {
         let sel_caption_kind = cx.new(|cx| {
             SelectState::new(
                 SearchableVec::new(labeled_items(&[
-                    ("No captions", "none"),
+                    (tr!("No captions"), "none"),
                     ("Filename", "filename"),
-                    ("EXIF date/time", "datetime"),
-                    ("EXIF comment", "comment"),
-                    ("Custom text", "custom"),
+                    (tr!("EXIF date/time"), "datetime"),
+                    (tr!("EXIF comment"), "comment"),
+                    (tr!("Custom text"), "custom"),
                 ])),
                 Some(IndexPath::default().row(0)),
                 window,
@@ -717,10 +781,10 @@ impl PrintCreatorView {
         let sel_conflict = cx.new(|cx| {
             SelectState::new(
                 SearchableVec::new(labeled_items(&[
-                    ("Overwrite", "overwrite"),
-                    ("Skip existing", "skip"),
-                    ("Rename", "rename"),
-                    ("Error", "error"),
+                    (tr!("Overwrite"), "overwrite"),
+                    (tr!("Skip existing"), "skip"),
+                    (tr!("Rename"), "rename"),
+                    (tr!("Error"), "error"),
                 ])),
                 // Matches the model's safe default (see model::Output).
                 Some(IndexPath::default().row(2)),
@@ -759,6 +823,8 @@ impl PrintCreatorView {
             slider_jpeg,
             slider_web_dpi,
             sel_appearance,
+            sel_language,
+            language_choice,
             sel_page,
             sel_template,
             sel_caption_kind,
@@ -894,6 +960,7 @@ impl PrintCreatorView {
         }
         for (entity, tag) in [
             (self.sel_appearance.clone(), SelectTag::Appearance),
+            (self.sel_language.clone(), SelectTag::Language),
             (self.sel_caption_kind.clone(), SelectTag::CaptionKind),
             (self.sel_output_target.clone(), SelectTag::OutputTarget),
             (self.sel_image_format.clone(), SelectTag::ImageFormat),
@@ -1114,6 +1181,20 @@ impl PrintCreatorView {
                 self.apply_appearance(window, cx);
                 cx.notify();
             }
+            SelectTag::Language => {
+                if value == "system" {
+                    crate::i18n::save_choice(None);
+                    crate::i18n::set_locale(crate::i18n::detect_system());
+                    self.language_choice = None;
+                } else {
+                    crate::i18n::save_choice(Some(value));
+                    crate::i18n::set_locale(value);
+                    self.language_choice = Some(value.to_string());
+                }
+                gpui_kit::component::set_locale(crate::i18n::current().bcp47);
+                self.refresh_translations(window, cx);
+                cx.notify();
+            }
             SelectTag::PagePreset => {
                 if let Some(page) = Page::from_name(value) {
                     if matches!(self.job.layout, Layout::Template { .. }) {
@@ -1249,6 +1330,42 @@ impl PrintCreatorView {
         }
     }
 
+    /// Rebuild language-dependent retained state after a language switch:
+    /// fixed select item labels and input placeholders. Strings rendered each
+    /// frame (labels, titles, help text, status) update automatically.
+    fn refresh_translations(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        reset_labeled_select(&self.sel_language, language_items(), window, cx);
+        reset_labeled_select(
+            &self.sel_appearance,
+            labeled_items(&[
+                (Appearance::System.label(), "system"),
+                (Appearance::Dark.label(), "dark"),
+                (Appearance::Light.label(), "light"),
+            ]),
+            window,
+            cx,
+        );
+        let mut placeholders: Vec<(Entity<InputState>, SharedString)> = vec![
+            (self.in_preset_name.clone(), tr!("Preset name").into()),
+            (
+                self.in_printer.clone(),
+                tr!("System default printer").into(),
+            ),
+        ];
+        if !IS_WEB {
+            placeholders.push((
+                self.in_output_path.clone(),
+                tr!("Choose a PDF filename").into(),
+            ));
+        }
+        for ui in &self.photo_uis {
+            placeholders.push((ui.caption.clone(), tr!("Optional per-photo text").into()));
+        }
+        for (entity, text) in placeholders {
+            entity.update(cx, |state, cx| state.set_placeholder(text, window, cx));
+        }
+    }
+
     fn set_status(&mut self, msg: impl Into<String>, is_error: bool) {
         self.status = msg.into();
         self.status_is_error = is_error;
@@ -1277,7 +1394,7 @@ impl PrintCreatorView {
         let caption = cx.new(|cx| {
             InputState::new(window, cx)
                 .default_value(photo.caption_override.clone().unwrap_or_default())
-                .placeholder("Optional per-photo text".to_string())
+                .placeholder(tr!("Optional per-photo text").to_string())
         });
         let zoom = cx.new(|_| {
             SliderState::new()
@@ -1631,14 +1748,22 @@ impl PrintCreatorView {
             .upsert(&name, self.job.clone(), self.save_preset_default);
         match self.presets.save() {
             Ok(()) => {
-                let suffix = if self.presets.is_default(&name) {
-                    " as the default profile"
-                } else {
-                    ""
-                };
-                self.set_status(format!("Saved preset “{name}”{suffix}"), false);
+                self.set_status(
+                    if self.presets.is_default(&name) {
+                        trf!("Saved preset “{name}” as the default profile", name = name)
+                    } else {
+                        trf!("Saved preset “{name}”", name = name)
+                    },
+                    false,
+                );
             }
-            Err(e) => self.set_status(format!("Couldn't save the preset. {e:#}"), true),
+            Err(e) => self.set_status(
+                trf!(
+                    "Couldn't save the preset. {error}",
+                    error = format!("{e:#}")
+                ),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -1655,9 +1780,13 @@ impl PrintCreatorView {
         self.load_job(job, window, cx);
         self.set_status(
             if dropped == 0 {
-                format!("Loaded preset “{name}”")
+                trf!("Loaded preset “{name}”", name = name)
             } else {
-                format!("Loaded preset “{name}” · {dropped} missing photo(s) skipped")
+                trf!(
+                    "Loaded preset “{name}” · {dropped} missing photos skipped",
+                    name = name,
+                    dropped = dropped
+                )
             },
             false,
         );
@@ -1667,8 +1796,11 @@ impl PrintCreatorView {
     fn delete_preset(&mut self, name: &str, cx: &mut Context<Self>) {
         self.presets.remove(name);
         match self.presets.save() {
-            Ok(()) => self.set_status(format!("Deleted preset “{name}”"), false),
-            Err(e) => self.set_status(format!("Couldn't update presets. {e:#}"), true),
+            Ok(()) => self.set_status(trf!("Deleted preset “{name}”", name = name), false),
+            Err(e) => self.set_status(
+                trf!("Couldn't update presets. {error}", error = format!("{e:#}")),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -1678,13 +1810,16 @@ impl PrintCreatorView {
         match self.presets.save() {
             Ok(()) => self.set_status(
                 if self.presets.is_default(name) {
-                    format!("“{name}” is now the default profile")
+                    trf!("“{name}” is now the default profile", name = name)
                 } else {
-                    format!("“{name}” is no longer the default profile")
+                    trf!("“{name}” is no longer the default profile", name = name)
                 },
                 false,
             ),
-            Err(e) => self.set_status(format!("Couldn't update presets. {e:#}"), true),
+            Err(e) => self.set_status(
+                trf!("Couldn't update presets. {error}", error = format!("{e:#}")),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -1720,10 +1855,13 @@ impl PrintCreatorView {
             }
         }
         self.set_status(
-            format!(
-                "Added {count} image{} · {} total",
-                if count == 1 { "" } else { "s" },
-                self.job.photos.len()
+            trf!(
+                "Added {added} · {total} total",
+                added = crate::i18n::fill(
+                    trn!("{count} image", "{count} images", count as u64),
+                    &[("count", count.to_string())]
+                ),
+                total = self.job.photos.len()
             ),
             false,
         );
@@ -1753,10 +1891,13 @@ impl PrintCreatorView {
         self.photo_uis.push(ui);
         self.selected_photo_id = Some(id);
         self.set_status(
-            format!(
-                "{} photograph{} loaded locally",
-                self.job.photos.len(),
-                if self.job.photos.len() == 1 { "" } else { "s" }
+            crate::i18n::fill(
+                trn!(
+                    "{count} photograph loaded locally",
+                    "{count} photographs loaded locally",
+                    self.job.photos.len() as u64
+                ),
+                &[("count", self.job.photos.len().to_string())],
             ),
             false,
         );
@@ -1771,7 +1912,7 @@ impl PrintCreatorView {
         cx: &mut Context<Self>,
     ) {
         self.load_job(job, window, cx);
-        self.set_status("Project restored with its embedded photos", false);
+        self.set_status(tr!("Project restored with its embedded photos"), false);
     }
 
     #[cfg_attr(not(target_arch = "wasm32"), allow(dead_code))]
@@ -1790,14 +1931,24 @@ impl PrintCreatorView {
                     s.set_items(SearchableVec::new(items), window, cx)
                 });
                 self.set_status(
-                    format!(
-                        "Imported {count} digiKam template{}",
-                        if count == 1 { "" } else { "s" }
+                    crate::i18n::fill(
+                        trn!(
+                            "Imported {count} digiKam template",
+                            "Imported {count} digiKam templates",
+                            count as u64
+                        ),
+                        &[("count", count.to_string())],
                     ),
                     false,
                 );
             }
-            Err(e) => self.set_status(format!("Couldn't import those templates. {e:#}"), true),
+            Err(e) => self.set_status(
+                trf!(
+                    "Couldn't import those templates. {error}",
+                    error = format!("{e:#}")
+                ),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -1923,7 +2074,7 @@ impl PrintCreatorView {
                     }
                     Err(e) => {
                         this.preview_image = None;
-                        this.set_status(format!("Preview unavailable. {e}"), true);
+                        this.set_status(trf!("Preview unavailable. {error}", error = e), true);
                     }
                 }
                 cx.notify();
@@ -1942,7 +2093,10 @@ impl PrintCreatorView {
         if self.job.output.target != OutputTarget::Printer
             && self.job.output.path.as_os_str().is_empty()
         {
-            self.set_status("Choose an output file or folder before exporting", true);
+            self.set_status(
+                tr!("Choose an output file or folder before exporting"),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -1977,7 +2131,10 @@ impl PrintCreatorView {
             }
         }
         if let Err(e) = self.job.validate() {
-            self.set_status(format!("Couldn't export. {e:#}"), true);
+            self.set_status(
+                trf!("Couldn't export. {error}", error = format!("{e:#}")),
+                true,
+            );
             cx.notify();
             return;
         }
@@ -1985,7 +2142,10 @@ impl PrintCreatorView {
         let total_pages = job.page_count();
         self.exporting = true;
         self.set_status(
-            format!("Exporting… rendering page 1 of {total_pages}"),
+            trf!(
+                "Exporting… rendering page 1 of {total}",
+                total = total_pages
+            ),
             false,
         );
         // The export itself runs on the background executor and reports
@@ -2017,10 +2177,13 @@ impl PrintCreatorView {
                 let _ = this.update_in(cx, |this, _window, cx| {
                     if this.exporting {
                         this.set_status(
-                            format!(
-                                "Exporting… {} of {total_pages} page{} rendered",
-                                rendered.min(total_pages),
-                                if total_pages == 1 { "" } else { "s" }
+                            trf!(
+                                "Exporting… {done} of {total} rendered",
+                                done = rendered.min(total_pages),
+                                total = crate::i18n::fill(
+                                    trn!("{count} page", "{count} pages", total_pages as u64),
+                                    &[("count", total_pages.to_string())]
+                                )
                             ),
                             false,
                         );
@@ -2031,17 +2194,17 @@ impl PrintCreatorView {
             // The sender stores `done` only after sending, so this never blocks.
             let result = rx
                 .recv()
-                .unwrap_or_else(|_| Err("export worker stopped".into()));
+                .unwrap_or_else(|_| Err(tr!("export worker stopped").into()));
             let _ = this.update_in(cx, |this, window, cx| {
                 this.export_task = None;
                 this.exporting = false;
                 match result {
                     Ok(paths) if paths.is_empty() => {
                         this.set_status(
-                            "Finished — sent to the printer or skipped existing output",
+                            tr!("Finished — sent to the printer or skipped existing output"),
                             false,
                         );
-                        window.push_notification(Notification::success("Sent to printer"), cx);
+                        window.push_notification(Notification::success(tr!("Sent to printer")), cx);
                     }
                     Ok(paths) => {
                         let last = paths
@@ -2049,26 +2212,32 @@ impl PrintCreatorView {
                             .map(|p| p.display().to_string())
                             .unwrap_or_default();
                         this.set_status(
-                            format!(
-                                "Exported {} file{} · last: {last}",
-                                paths.len(),
-                                if paths.len() == 1 { "" } else { "s" }
+                            trf!(
+                                "Exported {files} · last: {last}",
+                                files = crate::i18n::fill(
+                                    trn!("{count} file", "{count} files", paths.len() as u64),
+                                    &[("count", paths.len().to_string())]
+                                ),
+                                last = last
                             ),
                             false,
                         );
                         window.push_notification(
-                            Notification::success(format!(
-                                "Exported {} file{}",
-                                paths.len(),
-                                if paths.len() == 1 { "" } else { "s" }
+                            Notification::success(crate::i18n::fill(
+                                trn!(
+                                    "Exported {count} file",
+                                    "Exported {count} files",
+                                    paths.len() as u64
+                                ),
+                                &[("count", paths.len().to_string())],
                             )),
                             cx,
                         );
                     }
                     Err(e) => {
-                        this.set_status(format!("Export failed. {e}"), true);
+                        this.set_status(trf!("Export failed. {error}", error = e), true);
                         window.push_notification(
-                            Notification::error(format!("Export failed. {e}")),
+                            Notification::error(trf!("Export failed. {error}", error = e)),
                             cx,
                         );
                     }
@@ -2082,16 +2251,19 @@ impl PrintCreatorView {
     #[cfg(target_arch = "wasm32")]
     fn start_export(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if self.job.photos.is_empty() {
-            self.set_status("Add at least one photo before exporting", true);
+            self.set_status(tr!("Add at least one photo before exporting"), true);
             cx.notify();
             return;
         }
         if let Err(e) = self.job.validate() {
-            self.set_status(format!("Couldn't export. {e:#}"), true);
+            self.set_status(
+                trf!("Couldn't export. {error}", error = format!("{e:#}")),
+                true,
+            );
             cx.notify();
             return;
         }
-        self.set_status("Generating PDF in this browser tab…", false);
+        self.set_status(tr!("Generating PDF in this browser tab…"), false);
         match crate::web_output::pdf_bytes(&self.job) {
             Ok(bytes) => {
                 let name = self
@@ -2110,16 +2282,25 @@ impl PrintCreatorView {
                 };
                 crate::web_app::download_file(&name, "application/pdf", &bytes);
                 self.set_status(
-                    format!(
-                        "PDF created · {} page{} · {:.1} MiB",
-                        self.job.page_count(),
-                        if self.job.page_count() == 1 { "" } else { "s" },
-                        bytes.len() as f64 / 1048576.0
+                    trf!(
+                        "PDF created · {pages} · {size} MiB",
+                        pages = crate::i18n::fill(
+                            trn!(
+                                "{count} page",
+                                "{count} pages",
+                                self.job.page_count() as u64
+                            ),
+                            &[("count", self.job.page_count().to_string())]
+                        ),
+                        size = format!("{:.1}", bytes.len() as f64 / 1048576.0)
                     ),
                     false,
                 );
             }
-            Err(e) => self.set_status(format!("Export failed. {e:#}"), true),
+            Err(e) => self.set_status(
+                trf!("Export failed. {error}", error = format!("{e:#}")),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -2133,9 +2314,15 @@ impl PrintCreatorView {
                     "application/json",
                     &bytes,
                 );
-                self.set_status("Self-contained project downloaded", false);
+                self.set_status(tr!("Self-contained project downloaded"), false);
             }
-            Err(e) => self.set_status(format!("Couldn't save the project. {e:#}"), true),
+            Err(e) => self.set_status(
+                trf!(
+                    "Couldn't save the project. {error}",
+                    error = format!("{e:#}")
+                ),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -2160,7 +2347,7 @@ impl PrintCreatorView {
             _ => documents,
         };
         self.dialog_pending = true;
-        self.set_status("Select a location in the file dialog…", false);
+        self.set_status(tr!("Select a location in the file dialog…"), false);
         let is_new_path = matches!(
             kind,
             DialogKind::ExportTemplate | DialogKind::SaveJob | DialogKind::OutputPdf
@@ -2188,23 +2375,26 @@ impl PrintCreatorView {
                         Ok(Ok(Some(path))) => {
                             this.handle_dialog_selection(kind, vec![path], window, cx)
                         }
-                        Ok(Ok(None)) => this.set_status("File selection canceled", false),
-                        Ok(Err(e)) => {
-                            this.set_status(format!("Couldn't open the file dialog. {e}"), true)
-                        }
-                        Err(_) => this.set_status("File dialog closed unexpectedly", true),
+                        Ok(Ok(None)) => this.set_status(tr!("File selection canceled"), false),
+                        Ok(Err(e)) => this.set_status(
+                            trf!("Couldn't open the file dialog. {error}", error = e),
+                            true,
+                        ),
+                        Err(_) => this.set_status(tr!("File dialog closed unexpectedly"), true),
                     }
                     cx.notify();
                 });
             }));
         } else {
             let (files, directories, multiple, prompt) = match kind {
-                DialogKind::AddImages => (true, false, true, "Select photos"),
-                DialogKind::AddFolder => (false, true, false, "Add an image folder"),
-                DialogKind::ImportTemplates => (true, false, false, "Import digiKam templates"),
-                DialogKind::LoadJob => (true, false, false, "Open print job"),
-                DialogKind::FontFile => (true, false, false, "Choose a caption font"),
-                DialogKind::OutputFolder => (false, true, false, "Choose output folder"),
+                DialogKind::AddImages => (true, false, true, tr!("Select photos")),
+                DialogKind::AddFolder => (false, true, false, tr!("Add an image folder")),
+                DialogKind::ImportTemplates => {
+                    (true, false, false, tr!("Import digiKam templates"))
+                }
+                DialogKind::LoadJob => (true, false, false, tr!("Open print job")),
+                DialogKind::FontFile => (true, false, false, tr!("Choose a caption font")),
+                DialogKind::OutputFolder => (false, true, false, tr!("Choose output folder")),
                 _ => unreachable!(),
             };
             let rx = cx.prompt_for_paths(PathPromptOptions {
@@ -2222,11 +2412,12 @@ impl PrintCreatorView {
                         Ok(Ok(Some(paths))) if !paths.is_empty() => {
                             this.handle_dialog_selection(kind, paths, window, cx)
                         }
-                        Ok(Ok(_)) => this.set_status("File selection canceled", false),
-                        Ok(Err(e)) => {
-                            this.set_status(format!("Couldn't open the file dialog. {e}"), true)
-                        }
-                        Err(_) => this.set_status("File dialog closed unexpectedly", true),
+                        Ok(Ok(_)) => this.set_status(tr!("File selection canceled"), false),
+                        Ok(Err(e)) => this.set_status(
+                            trf!("Couldn't open the file dialog. {error}", error = e),
+                            true,
+                        ),
+                        Err(_) => this.set_status(tr!("File dialog closed unexpectedly"), true),
                     }
                     cx.notify();
                 });
@@ -2244,7 +2435,7 @@ impl PrintCreatorView {
         cx: &mut Context<Self>,
     ) {
         let Some(path) = selections.first().cloned() else {
-            self.set_status("File selection canceled", false);
+            self.set_status(tr!("File selection canceled"), false);
             return;
         };
         match kind {
@@ -2262,21 +2453,39 @@ impl PrintCreatorView {
                         s.set_items(SearchableVec::new(items), window, cx)
                     });
                     self.set_status(
-                        format!(
-                            "Imported {count} digiKam layout{}",
-                            if count == 1 { "" } else { "s" }
+                        crate::i18n::fill(
+                            trn!(
+                                "Imported {count} digiKam layout",
+                                "Imported {count} digiKam layouts",
+                                count as u64
+                            ),
+                            &[("count", count.to_string())],
                         ),
                         false,
                     );
                 }
-                Err(e) => self.set_status(format!("Couldn't import those templates. {e:#}"), true),
+                Err(e) => self.set_status(
+                    trf!(
+                        "Couldn't import those templates. {error}",
+                        error = format!("{e:#}")
+                    ),
+                    true,
+                ),
             },
             DialogKind::ExportTemplate => {
-                match template::write_compatible_template(&self.job, "My Photo Layout", &path) {
-                    Ok(()) => {
-                        self.set_status(format!("Saved template · {}", path.display()), false)
-                    }
-                    Err(e) => self.set_status(format!("Couldn't save the template. {e:#}"), true),
+                match template::write_compatible_template(&self.job, tr!("My Photo Layout"), &path)
+                {
+                    Ok(()) => self.set_status(
+                        trf!("Saved template · {path}", path = path.display()),
+                        false,
+                    ),
+                    Err(e) => self.set_status(
+                        trf!(
+                            "Couldn't save the template. {error}",
+                            error = format!("{e:#}")
+                        ),
+                        true,
+                    ),
                 }
             }
             DialogKind::SaveJob => {
@@ -2284,8 +2493,11 @@ impl PrintCreatorView {
                     .map_err(anyhow::Error::from)
                     .and_then(|text| std::fs::write(&path, text).map_err(anyhow::Error::from));
                 match write {
-                    Ok(()) => self.set_status(format!("Saved · {}", path.display()), false),
-                    Err(e) => self.set_status(format!("Couldn't save the job. {e:#}"), true),
+                    Ok(()) => self.set_status(trf!("Saved · {path}", path = path.display()), false),
+                    Err(e) => self.set_status(
+                        trf!("Couldn't save the job. {error}", error = format!("{e:#}")),
+                        true,
+                    ),
                 }
             }
             DialogKind::LoadJob => {
@@ -2297,16 +2509,16 @@ impl PrintCreatorView {
                 match loaded {
                     Ok(job) => {
                         self.load_job(job, window, cx);
-                        self.set_status(format!("Loaded · {}", path.display()), false);
+                        self.set_status(trf!("Loaded · {path}", path = path.display()), false);
                     }
                     Err(e) => {
-                        self.set_status(format!("Couldn't load that job. Check it's a Print Creator JSON file, then try again. ({e:#})"), true)
+                        self.set_status(trf!("Couldn't load that job. Check it's a Print Creator JSON file, then try again. ({error})", error = format!("{e:#}")), true)
                     }
                 }
             }
             DialogKind::FontFile => {
                 self.job.caption.font_file = Some(path);
-                self.set_status("Caption font selected", false);
+                self.set_status(tr!("Caption font selected"), false);
                 self.after_model_change(cx);
             }
             DialogKind::OutputPdf => {
@@ -2320,7 +2532,10 @@ impl PrintCreatorView {
                         cx,
                     );
                     self.set_status(
-                        format!("PDF destination · {}", self.job.output.path.display()),
+                        trf!(
+                            "PDF destination · {path}",
+                            path = self.job.output.path.display()
+                        ),
                         false,
                     );
                 }
@@ -2339,7 +2554,10 @@ impl PrintCreatorView {
                         cx,
                     );
                     self.set_status(
-                        format!("Output folder · {}", self.job.output.path.display()),
+                        trf!(
+                            "Output folder · {path}",
+                            path = self.job.output.path.display()
+                        ),
                         false,
                     );
                 }
@@ -2355,7 +2573,7 @@ impl PrintCreatorView {
         cx: &mut Context<Self>,
     ) {
         self.importing = true;
-        self.set_status("Scanning images…", false);
+        self.set_status(tr!("Scanning images…"), false);
         self.import_task = Some(cx.spawn_in(window, async move |this, cx| {
             let found = cx
                 .background_spawn(async move { crate::collect_images(&selections) })
@@ -2364,7 +2582,10 @@ impl PrintCreatorView {
                 this.import_task = None;
                 this.importing = false;
                 if found.is_empty() {
-                    this.set_status("No supported image files found in that selection", true);
+                    this.set_status(
+                        tr!("No supported image files found in that selection"),
+                        true,
+                    );
                 } else {
                     this.append_photo_paths(found, window, cx);
                 }
@@ -2465,9 +2686,15 @@ impl PrintCreatorView {
         match crate::cli_export::shell_command(&self.job) {
             Ok(cmd) => {
                 cx.write_to_clipboard(ClipboardItem::new_string(cmd));
-                self.set_status("CLI command copied to the clipboard", false);
+                self.set_status(tr!("CLI command copied to the clipboard"), false);
             }
-            Err(e) => self.set_status(format!("Couldn't copy the CLI command. {e:#}"), true),
+            Err(e) => self.set_status(
+                trf!(
+                    "Couldn't copy the CLI command. {error}",
+                    error = format!("{e:#}")
+                ),
+                true,
+            ),
         }
         cx.notify();
     }
@@ -2476,13 +2703,16 @@ impl PrintCreatorView {
         window.open_dialog(cx, |dialog, _window, cx| {
             let muted = cx.theme().muted_foreground;
             dialog
-                .title("About Print Creator")
+                .title(tr!("About Print Creator"))
                 .child(
                     v_flex()
                         .gap_2()
                         .items_start()
                         .child(div().text_lg().font_semibold().child(crate::APP_NAME))
-                        .child(format!("Version {}", env!("CARGO_PKG_VERSION")))
+                        .child(trf!(
+                            "Version {version}",
+                            version = env!("CARGO_PKG_VERSION")
+                        ))
                         .child(
                             h_flex()
                                 .items_center()
@@ -2493,14 +2723,19 @@ impl PrintCreatorView {
                                         .size(px(20.0))
                                         .rounded_full(),
                                 )
-                                .child(format!("Author: {}", env!("CARGO_PKG_AUTHORS"))),
+                                .child(trf!(
+                                    "Author: {author}",
+                                    author = env!("CARGO_PKG_AUTHORS")
+                                )),
                         )
-                        .child(format!("License: {}", env!("CARGO_PKG_LICENSE")))
+                        .child(trf!(
+                            "License: {license}",
+                            license = env!("CARGO_PKG_LICENSE")
+                        ))
                         .child(
-                            div()
-                                .text_sm()
-                                .text_color(muted)
-                                .child("Photo print layouts with digiKam-compatible templates"),
+                            div().text_sm().text_color(muted).child(tr!(
+                                "Photo print layouts with digiKam-compatible templates"
+                            )),
                         ),
                 )
                 .footer(
@@ -2708,4 +2943,3 @@ pub fn launch() -> anyhow::Result<()> {
 }
 
 // ---------------------------------------------------------------------------
-

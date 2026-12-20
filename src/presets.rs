@@ -146,7 +146,10 @@ impl PresetStore {
         }
         match self.presets.iter_mut().find(|p| p.name == name) {
             Some(existing) => existing.job = job,
-            None => self.presets.push(Preset { name: name.clone(), job }),
+            None => self.presets.push(Preset {
+                name: name.clone(),
+                job,
+            }),
         }
         if make_default {
             self.default_name = Some(name);
@@ -203,15 +206,21 @@ pub fn presets_dir_from(
     }
 }
 
+/// The app's private storage directory on this platform (config natively,
+/// app data inside Flatpak). Shared by presets and settings (i18n).
 #[cfg(not(target_arch = "wasm32"))]
-pub fn presets_path() -> Option<PathBuf> {
+pub fn app_dir() -> Option<PathBuf> {
     use std::env;
     let config = env::var_os("XDG_CONFIG_HOME").map(PathBuf::from);
     let data = env::var_os("XDG_DATA_HOME").map(PathBuf::from);
     let home = env::var_os("HOME").map(PathBuf::from);
     let flatpak = env::var_os("FLATPAK_ID").is_some();
     presets_dir_from(config.as_deref(), data.as_deref(), home.as_deref(), flatpak)
-        .map(|dir| dir.join(PRESETS_FILE))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub fn presets_path() -> Option<PathBuf> {
+    app_dir().map(|dir| dir.join(PRESETS_FILE))
 }
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -352,7 +361,10 @@ mod tests {
         assert!(store.is_err());
         let mut store = PresetStore::default();
         store.upsert("x", PrintJob::default(), false);
-        let json = store.to_json().unwrap().replace("\"version\": 1", "\"version\": 999");
+        let json = store
+            .to_json()
+            .unwrap()
+            .replace("\"version\": 1", "\"version\": 999");
         // Unknown version still parses (forward compatibility is field-based).
         assert!(PresetStore::from_json(&json).is_ok());
     }

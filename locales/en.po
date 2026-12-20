@@ -1,0 +1,922 @@
+# English (source language) catalog.
+# The msgid is the English source text used in the code; this file makes the
+# locale complete for translation platforms such as Weblate.
+msgid ""
+msgstr ""
+"Project-Id-Version: print-creator\n"
+"Report-Msgid-Bugs-To: https://github.com/neural-smith/print-creator/issues\n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/gui/view.rs:1332
+msgid " · layout area {width} × {height} cm"
+msgstr " · layout area {width} × {height} cm"
+
+#: src/gui/view.rs:1339
+msgid " · {count} template frame"
+msgid_plural " · {count} template frames"
+msgstr[0] " · {count} template frame"
+msgstr[1] " · {count} template frames"
+
+#: src/gui/view.rs:149
+msgid "About"
+msgstr "About"
+
+#: src/gui/mod.rs:2706
+msgid "About Print Creator"
+msgstr "About Print Creator"
+
+#: src/gui/view.rs:370
+msgid "Adaptive"
+msgstr "Adaptive"
+
+#: src/gui/view.rs:1705
+msgid "Adaptive · {count} per page"
+msgstr "Adaptive · {count} per page"
+
+#: src/gui/mod.rs:2391
+msgid "Add an image folder"
+msgstr "Add an image folder"
+
+#: src/gui/mod.rs:2254
+msgid "Add at least one photo before exporting"
+msgstr "Add at least one photo before exporting"
+
+#: src/gui/view.rs:255
+msgid "Add at least one photo first"
+msgstr "Add at least one photo first"
+
+#: src/gui/view.rs:537
+msgid "Add frame"
+msgstr "Add frame"
+
+#: src/gui/mod.rs:586
+msgid "Add photos to build your first layout"
+msgstr "Add photos to build your first layout"
+
+#: src/gui/view.rs:1472
+msgid "Add photos to build your print layout. You can also drop image files or folders anywhere in the window."
+msgstr "Add photos to build your print layout. You can also drop image files or folders anywhere in the window."
+
+#: src/gui/view.rs:614
+msgid "Add photos, or drop image files or folders anywhere in the window."
+msgstr "Add photos, or drop image files or folders anywhere in the window."
+
+#: src/gui/view.rs:163
+#: src/gui/view.rs:1480
+msgid "Add photos…"
+msgstr "Add photos…"
+
+#: src/gui/mod.rs:1858
+msgid "Added {added} · {total} total"
+msgstr "Added {added} · {total} total"
+
+#: src/gui/view.rs:667
+msgid "All photos cleared"
+msgstr "All photos cleared"
+
+#: src/gui/mod.rs:2726
+msgid "Author: {author}"
+msgstr "Author: {author}"
+
+#: src/gui/view.rs:328
+msgid "Auto-rotate photos"
+msgstr "Auto-rotate photos"
+
+#: src/gui/view.rs:934
+msgid "Backdrop"
+msgstr "Backdrop"
+
+#: src/gui/view.rs:1195
+msgid "Blank uses the system default printer. Sends a temporary PDF to CUPS; no PDF file is saved."
+msgstr "Blank uses the system default printer. Sends a temporary PDF to CUPS; no PDF file is saved."
+
+#: src/gui/view.rs:432
+msgid "Borderless template"
+msgstr "Borderless template"
+
+#: src/gui/view.rs:1114
+msgid "Browse…"
+msgstr "Browse…"
+
+#: src/gui/mod.rs:2689
+msgid "CLI command copied to the clipboard"
+msgstr "CLI command copied to the clipboard"
+
+#: src/gui/view.rs:929
+msgid "Caption color"
+msgstr "Caption color"
+
+#: src/gui/mod.rs:2521
+msgid "Caption font selected"
+msgstr "Caption font selected"
+
+#: src/gui/view.rs:860
+#: src/gui/view.rs:1739
+msgid "Captions"
+msgstr "Captions"
+
+#: src/gui/mod.rs:643
+#: src/gui/mod.rs:1358
+msgid "Choose a PDF filename"
+msgstr "Choose a PDF filename"
+
+#: src/gui/mod.rs:2396
+msgid "Choose a caption font"
+msgstr "Choose a caption font"
+
+#: src/gui/view.rs:257
+msgid "Choose a destination in Output first"
+msgstr "Choose a destination in Output first"
+
+#: src/gui/view.rs:1183
+msgid "Choose a destination to export"
+msgstr "Choose a destination to export"
+
+#: src/gui/mod.rs:2097
+msgid "Choose an output file or folder before exporting"
+msgstr "Choose an output file or folder before exporting"
+
+#: src/gui/view.rs:896
+msgid "Choose font…"
+msgstr "Choose font…"
+
+#: src/gui/mod.rs:2397
+msgid "Choose output folder"
+msgstr "Choose output folder"
+
+#: src/gui/view.rs:661
+msgid "Clear all"
+msgstr "Clear all"
+
+#: src/gui/view.rs:392
+msgid "Columns"
+msgstr "Columns"
+
+#: src/gui/view.rs:687
+msgid "Copies"
+msgstr "Copies"
+
+#: src/gui/view.rs:205
+msgid "Copy CLI command"
+msgstr "Copy CLI command"
+
+#: src/gui/view.rs:206
+msgid "Copy a Bash command that reproduces the current job, including all photo settings"
+msgstr "Copy a Bash command that reproduces the current job, including all photo settings"
+
+#: src/gui/mod.rs:2692
+msgid "Couldn't copy the CLI command. {error}"
+msgstr "Couldn't copy the CLI command. {error}"
+
+#: src/gui/mod.rs:2135
+#: src/gui/mod.rs:2260
+msgid "Couldn't export. {error}"
+msgstr "Couldn't export. {error}"
+
+#: src/gui/mod.rs:1946
+#: src/gui/mod.rs:2468
+msgid "Couldn't import those templates. {error}"
+msgstr "Couldn't import those templates. {error}"
+
+#: src/gui/mod.rs:2515
+msgid "Couldn't load that job. Check it's a Print Creator JSON file, then try again. ({error})"
+msgstr "Couldn't load that job. Check it's a Print Creator JSON file, then try again. ({error})"
+
+#: src/gui/mod.rs:2380
+#: src/gui/mod.rs:2417
+msgid "Couldn't open the file dialog. {error}"
+msgstr "Couldn't open the file dialog. {error}"
+
+#: src/gui/mod.rs:2498
+msgid "Couldn't save the job. {error}"
+msgstr "Couldn't save the job. {error}"
+
+#: src/gui/mod.rs:1761
+msgid "Couldn't save the preset. {error}"
+msgstr "Couldn't save the preset. {error}"
+
+#: src/gui/mod.rs:2320
+msgid "Couldn't save the project. {error}"
+msgstr "Couldn't save the project. {error}"
+
+#: src/gui/mod.rs:2483
+msgid "Couldn't save the template. {error}"
+msgstr "Couldn't save the template. {error}"
+
+#: src/gui/mod.rs:1801
+#: src/gui/mod.rs:1820
+msgid "Couldn't update presets. {error}"
+msgstr "Couldn't update presets. {error}"
+
+#: src/gui/view.rs:793
+msgid "Crop X"
+msgstr "Crop X"
+
+#: src/gui/view.rs:799
+msgid "Crop Y"
+msgstr "Crop Y"
+
+#: src/gui/mod.rs:458
+msgid "Custom"
+msgstr "Custom"
+
+#: src/gui/view.rs:809
+msgid "Custom caption"
+msgstr "Custom caption"
+
+#: src/gui/mod.rs:749
+#: src/gui/view.rs:870
+#: src/gui/view.rs:1728
+msgid "Custom text"
+msgstr "Custom text"
+
+#: src/gui/view.rs:281
+msgid "Custom — {width} × {height} cm"
+msgstr "Custom — {width} × {height} cm"
+
+#: src/theme.rs:46
+msgid "Dark — Mocha"
+msgstr "Dark — Mocha"
+
+#: src/gui/view.rs:1033
+msgid "Default profile (click to unset)"
+msgstr "Default profile (click to unset)"
+
+#: src/gui/view.rs:1049
+msgid "Delete this preset"
+msgstr "Delete this preset"
+
+#: src/gui/mod.rs:1799
+msgid "Deleted preset “{name}”"
+msgstr "Deleted preset “{name}”"
+
+#: src/gui/view.rs:1078
+msgid "Destination type"
+msgstr "Destination type"
+
+#: src/gui/view.rs:340
+msgid "Do not crop photos"
+msgstr "Do not crop photos"
+
+#: src/gui/view.rs:1810
+msgid "Drop local image files or folders (file paths are required)"
+msgstr "Drop local image files or folders (file paths are required)"
+
+#: src/gui/mod.rs:748
+#: src/gui/view.rs:1727
+msgid "EXIF comment"
+msgstr "EXIF comment"
+
+#: src/gui/mod.rs:747
+#: src/gui/view.rs:1726
+msgid "EXIF date/time"
+msgstr "EXIF date/time"
+
+#: src/gui/view.rs:1240
+msgid "Embed photos at their original resolution (lossless PDF, larger file). Cropping still happens in PDF geometry."
+msgstr "Embed photos at their original resolution (lossless PDF, larger file). Cropping still happens in PDF geometry."
+
+#: src/gui/mod.rs:787
+msgid "Error"
+msgstr "Error"
+
+#: src/gui/view.rs:440
+msgid "Expand template frames to the paper edges and remove the spacing between adjacent frames."
+msgstr "Expand template frames to the paper edges and remove the spacing between adjacent frames."
+
+#: src/gui/mod.rs:472
+msgid "Export PDF"
+msgstr "Export PDF"
+
+#: src/gui/mod.rs:2238
+#: src/gui/mod.rs:2240
+#: src/gui/mod.rs:2301
+msgid "Export failed. {error}"
+msgstr "Export failed. {error}"
+
+#: src/gui/mod.rs:473
+msgid "Export pages"
+msgstr "Export pages"
+
+#: src/gui/mod.rs:474
+msgid "Export to GIMP"
+msgstr "Export to GIMP"
+
+#: src/gui/mod.rs:2227
+msgid "Exported {count} file"
+msgid_plural "Exported {count} files"
+msgstr[0] "Exported {count} file"
+msgstr[1] "Exported {count} files"
+
+#: src/gui/mod.rs:2215
+msgid "Exported {files} · last: {last}"
+msgstr "Exported {files} · last: {last}"
+
+#: src/gui/mod.rs:2145
+msgid "Exporting… rendering page 1 of {total}"
+msgstr "Exporting… rendering page 1 of {total}"
+
+#: src/gui/mod.rs:2180
+msgid "Exporting… {done} of {total} rendered"
+msgstr "Exporting… {done} of {total} rendered"
+
+#: src/gui/mod.rs:2383
+#: src/gui/mod.rs:2420
+msgid "File dialog closed unexpectedly"
+msgstr "File dialog closed unexpectedly"
+
+#: src/gui/mod.rs:2378
+#: src/gui/mod.rs:2415
+#: src/gui/mod.rs:2438
+msgid "File selection canceled"
+msgstr "File selection canceled"
+
+#: src/gui/view.rs:1312
+#: src/gui/view.rs:1725
+msgid "Filename"
+msgstr "Filename"
+
+#: src/gui/view.rs:760
+msgid "Fill / crop"
+msgstr "Fill / crop"
+
+#: src/gui/mod.rs:2204
+msgid "Finished — sent to the printer or skipped existing output"
+msgstr "Finished — sent to the printer or skipped existing output"
+
+#: src/gui/view.rs:760
+msgid "Fit / no crop"
+msgstr "Fit / no crop"
+
+#: src/gui/view.rs:348
+msgid "Fit the whole photo inside its frame; empty frame space shows the paper background."
+msgstr "Fit the whole photo inside its frame; empty frame space shows the paper background."
+
+#: src/gui/view.rs:736
+msgid "Flip horizontal"
+msgstr "Flip horizontal"
+
+#: src/gui/view.rs:747
+msgid "Flip vertical"
+msgstr "Flip vertical"
+
+#: src/theme.rs:45
+msgid "Follow desktop"
+msgstr "Follow desktop"
+
+#: src/gui/mod.rs:510
+msgid "Follow system"
+msgstr "Follow system"
+
+#: src/gui/view.rs:882
+msgid "Font family"
+msgstr "Font family"
+
+#: src/gui/view.rs:944
+msgid "Font file: {path}"
+msgstr "Font file: {path}"
+
+#: src/gui/view.rs:914
+msgid "Font size"
+msgstr "Font size"
+
+#: src/gui/view.rs:482
+msgid "Frame {number} — {width} × {height} cm"
+msgstr "Frame {number} — {width} × {height} cm"
+
+#: src/gui/mod.rs:465
+msgid "GIMP pages"
+msgstr "GIMP pages"
+
+#: src/gui/view.rs:402
+#: src/gui/view.rs:413
+msgid "Gap"
+msgstr "Gap"
+
+#: src/gui/mod.rs:2266
+msgid "Generating PDF in this browser tab…"
+msgstr "Generating PDF in this browser tab…"
+
+#: src/gui/view.rs:781
+msgid "Global no-crop is on, so this photo fits entirely inside its frame."
+msgstr "Global no-crop is on, so this photo fits entirely inside its frame."
+
+#: src/gui/view.rs:370
+msgid "Grid"
+msgstr "Grid"
+
+#: src/gui/view.rs:1700
+msgid "Grid {rows}×{columns}"
+msgstr "Grid {rows}×{columns}"
+
+#: src/gui/view.rs:1540
+msgid "Guides aren't printed"
+msgstr "Guides aren't printed"
+
+#: src/gui/view.rs:301
+#: src/gui/view.rs:494
+msgid "Height"
+msgstr "Height"
+
+#: src/gui/view.rs:1257
+msgid "If the destination already exists"
+msgstr "If the destination already exists"
+
+#: src/gui/view.rs:1535
+msgid "Image frames"
+msgstr "Image frames"
+
+#: src/gui/view.rs:758
+msgid "Image placement"
+msgstr "Image placement"
+
+#: src/gui/view.rs:177
+msgid "Import"
+msgstr "Import"
+
+#: src/gui/mod.rs:2393
+msgid "Import digiKam templates"
+msgstr "Import digiKam templates"
+
+#: src/gui/mod.rs:582
+msgid "Import photos or drag them onto the page"
+msgstr "Import photos or drag them onto the page"
+
+#: src/gui/view.rs:612
+msgid "Import photos or drag them onto the page. Dropping a folder adds every supported image inside it."
+msgstr "Import photos or drag them onto the page. Dropping a folder adds every supported image inside it."
+
+#: src/gui/mod.rs:2457
+msgid "Imported {count} digiKam layout"
+msgid_plural "Imported {count} digiKam layouts"
+msgstr[0] "Imported {count} digiKam layout"
+msgstr[1] "Imported {count} digiKam layouts"
+
+#: src/gui/mod.rs:1935
+msgid "Imported {count} digiKam template"
+msgid_plural "Imported {count} digiKam templates"
+msgstr[0] "Imported {count} digiKam template"
+msgstr[1] "Imported {count} digiKam templates"
+
+#: src/gui/view.rs:1246
+#: src/gui/view.rs:1302
+msgid "JPEG quality"
+msgstr "JPEG quality"
+
+#: src/gui/view.rs:137
+msgid "Language"
+msgstr "Language"
+
+#: src/gui/view.rs:1737
+msgid "Layout"
+msgstr "Layout"
+
+#: src/gui/view.rs:368
+msgid "Layout type"
+msgstr "Layout type"
+
+#: src/gui/mod.rs:2731
+msgid "License: {license}"
+msgstr "License: {license}"
+
+#: src/theme.rs:47
+msgid "Light — Latte"
+msgstr "Light — Latte"
+
+#: src/gui/view.rs:1015
+msgid "Load this preset"
+msgstr "Load this preset"
+
+#: src/gui/mod.rs:579
+msgid "Loaded default preset “{name}”"
+msgstr "Loaded default preset “{name}”"
+
+#: src/gui/mod.rs:1783
+msgid "Loaded preset “{name}”"
+msgstr "Loaded preset “{name}”"
+
+#: src/gui/mod.rs:1785
+msgid "Loaded preset “{name}” · {dropped} missing photos skipped"
+msgstr "Loaded preset “{name}” · {dropped} missing photos skipped"
+
+#: src/gui/mod.rs:2512
+msgid "Loaded · {path}"
+msgstr "Loaded · {path}"
+
+#: src/gui/view.rs:976
+msgid "Make it the default profile"
+msgstr "Make it the default profile"
+
+#: src/gui/view.rs:400
+#: src/gui/view.rs:411
+msgid "Margin"
+msgstr "Margin"
+
+#: src/gui/view.rs:833
+msgid "Move down"
+msgstr "Move down"
+
+#: src/gui/view.rs:820
+msgid "Move this photo earlier in the layout"
+msgstr "Move this photo earlier in the layout"
+
+#: src/gui/view.rs:834
+msgid "Move this photo later in the layout"
+msgstr "Move this photo later in the layout"
+
+#: src/gui/view.rs:819
+msgid "Move up"
+msgstr "Move up"
+
+#: src/gui/view.rs:1162
+msgid "Multipage PDF (one file)"
+msgstr "Multipage PDF (one file)"
+
+#: src/gui/mod.rs:2476
+msgid "My Photo Layout"
+msgstr "My Photo Layout"
+
+#: src/gui/mod.rs:745
+msgid "No captions"
+msgstr "No captions"
+
+#: src/gui/view.rs:1465
+msgid "No photos yet"
+msgstr "No photos yet"
+
+#: src/gui/view.rs:992
+msgid "No saved presets yet."
+msgstr "No saved presets yet."
+
+#: src/gui/mod.rs:2586
+msgid "No supported image files found in that selection"
+msgstr "No supported image files found in that selection"
+
+#: src/gui/view.rs:1164
+msgid "One page-0001 file per sheet"
+msgstr "One page-0001 file per sheet"
+
+#: src/gui/view.rs:1271
+msgid "Open destination folder after export"
+msgstr "Open destination folder after export"
+
+#: src/gui/mod.rs:2395
+msgid "Open print job"
+msgstr "Open print job"
+
+#: src/gui/view.rs:220
+msgid "Open project…"
+msgstr "Open project…"
+
+#: src/gui/mod.rs:1362
+#: src/gui/mod.rs:1397
+msgid "Optional per-photo text"
+msgstr "Optional per-photo text"
+
+#: src/gui/view.rs:1740
+msgid "Output"
+msgstr "Output"
+
+#: src/gui/mod.rs:2557
+msgid "Output folder · {path}"
+msgstr "Output folder · {path}"
+
+#: src/gui/mod.rs:784
+msgid "Overwrite"
+msgstr "Overwrite"
+
+#: src/gui/mod.rs:2285
+msgid "PDF created · {pages} · {size} MiB"
+msgstr "PDF created · {pages} · {size} MiB"
+
+#: src/gui/mod.rs:2535
+msgid "PDF destination · {path}"
+msgstr "PDF destination · {path}"
+
+#: src/gui/view.rs:1731
+msgid "PDF download"
+msgstr "PDF download"
+
+#: src/gui/mod.rs:463
+msgid "PDF file"
+msgstr "PDF file"
+
+#: src/gui/view.rs:1215
+msgid "PNG and TIFF page images are lossless."
+msgstr "PNG and TIFF page images are lossless."
+
+#: src/gui/view.rs:1736
+msgid "Page"
+msgstr "Page"
+
+#: src/gui/view.rs:1206
+msgid "Page image format"
+msgstr "Page image format"
+
+#: src/gui/mod.rs:464
+msgid "Page images"
+msgstr "Page images"
+
+#: src/gui/view.rs:1380
+msgid "Page {current} of {pages}"
+msgstr "Page {current} of {pages}"
+
+#: src/gui/view.rs:354
+msgid "Paper color"
+msgstr "Paper color"
+
+#: src/gui/view.rs:1528
+msgid "Paper edge"
+msgstr "Paper edge"
+
+#: src/gui/view.rs:292
+msgid "Paper preset"
+msgstr "Paper preset"
+
+#: src/gui/view.rs:119
+msgid "Photo print layout studio"
+msgstr "Photo print layout studio"
+
+#: src/gui/mod.rs:2736
+msgid "Photo print layouts with digiKam-compatible templates"
+msgstr "Photo print layouts with digiKam-compatible templates"
+
+#: src/gui/view.rs:1738
+msgid "Photos"
+msgstr "Photos"
+
+#: src/gui/view.rs:1317
+msgid "Photos and PDFs stay in your browser; nothing is uploaded."
+msgstr "Photos and PDFs stay in your browser; nothing is uploaded."
+
+#: src/gui/view.rs:409
+msgid "Photos per page"
+msgstr "Photos per page"
+
+#: src/gui/view.rs:1232
+msgid "Preserve source image pixels"
+msgstr "Preserve source image pixels"
+
+#: src/gui/view.rs:1286
+msgid "Preserve source pixels (lossless PDF)"
+msgstr "Preserve source pixels (lossless PDF)"
+
+#: src/gui/mod.rs:652
+#: src/gui/mod.rs:1349
+msgid "Preset name"
+msgstr "Preset name"
+
+#: src/gui/view.rs:1750
+msgid "Presets"
+msgstr "Presets"
+
+#: src/gui/mod.rs:2077
+msgid "Preview unavailable. {error}"
+msgstr "Preview unavailable. {error}"
+
+#: src/gui/mod.rs:475
+msgid "Print"
+msgstr "Print"
+
+#: src/gui/view.rs:1356
+msgid "Print preview"
+msgstr "Print preview"
+
+#: src/gui/mod.rs:466
+msgid "Printer (CUPS)"
+msgstr "Printer (CUPS)"
+
+#: src/gui/view.rs:1190
+msgid "Printer name"
+msgstr "Printer name"
+
+#: src/gui/view.rs:1601
+msgid "Private · Local processing"
+msgstr "Private · Local processing"
+
+#: src/gui/mod.rs:1915
+msgid "Project restored with its embedded photos"
+msgstr "Project restored with its embedded photos"
+
+#: src/gui/view.rs:847
+msgid "Remove"
+msgstr "Remove"
+
+#: src/gui/view.rs:504
+msgid "Remove frame"
+msgstr "Remove frame"
+
+#: src/gui/mod.rs:786
+msgid "Rename"
+msgstr "Rename"
+
+#: src/gui/view.rs:1266
+msgid "Rename keeps existing files and adds -1, -2, … to the new export's name."
+msgstr "Rename keeps existing files and adds -1, -2, … to the new export's name."
+
+#: src/gui/view.rs:1450
+msgid "Rendering preview…"
+msgstr "Rendering preview…"
+
+#: src/gui/view.rs:703
+msgid "Rotate left"
+msgstr "Rotate left"
+
+#: src/gui/view.rs:308
+msgid "Rotate paper"
+msgstr "Rotate paper"
+
+#: src/gui/view.rs:716
+msgid "Rotate right"
+msgstr "Rotate right"
+
+#: src/gui/view.rs:385
+msgid "Rows"
+msgstr "Rows"
+
+#: src/gui/view.rs:193
+msgid "Save"
+msgstr "Save"
+
+#: src/gui/view.rs:954
+msgid "Save current settings as a preset"
+msgstr "Save current settings as a preset"
+
+#: src/gui/view.rs:968
+msgid "Save preset"
+msgstr "Save preset"
+
+#: src/gui/view.rs:230
+msgid "Save project"
+msgstr "Save project"
+
+#: src/gui/mod.rs:1755
+msgid "Saved preset “{name}”"
+msgstr "Saved preset “{name}”"
+
+#: src/gui/mod.rs:1753
+msgid "Saved preset “{name}” as the default profile"
+msgstr "Saved preset “{name}” as the default profile"
+
+#: src/gui/mod.rs:2479
+msgid "Saved template · {path}"
+msgstr "Saved template · {path}"
+
+#: src/gui/mod.rs:2496
+msgid "Saved · {path}"
+msgstr "Saved · {path}"
+
+#: src/gui/mod.rs:2576
+msgid "Scanning images…"
+msgstr "Scanning images…"
+
+#: src/gui/mod.rs:2350
+msgid "Select a location in the file dialog…"
+msgstr "Select a location in the file dialog…"
+
+#: src/gui/mod.rs:2390
+msgid "Select photos"
+msgstr "Select photos"
+
+#: src/gui/view.rs:684
+msgid "Selected photo"
+msgstr "Selected photo"
+
+#: src/gui/mod.rs:2317
+msgid "Self-contained project downloaded"
+msgstr "Self-contained project downloaded"
+
+#: src/gui/mod.rs:2207
+msgid "Sent to printer"
+msgstr "Sent to printer"
+
+#: src/gui/view.rs:1035
+msgid "Set as default profile"
+msgstr "Set as default profile"
+
+#: src/gui/mod.rs:785
+msgid "Skip existing"
+msgstr "Skip existing"
+
+#: src/gui/mod.rs:650
+#: src/gui/mod.rs:1352
+msgid "System default printer"
+msgstr "System default printer"
+
+#: src/gui/view.rs:446
+msgid "Template"
+msgstr "Template"
+
+#: src/gui/view.rs:460
+msgid "Template auto-rotate"
+msgstr "Template auto-rotate"
+
+#: src/gui/view.rs:126
+msgid "Theme"
+msgstr "Theme"
+
+#: src/gui/view.rs:1561
+msgid "Updating preview"
+msgstr "Updating preview"
+
+#: src/gui/view.rs:1139
+msgid "Use Documents"
+msgstr "Use Documents"
+
+#: src/gui/mod.rs:2712
+msgid "Version {version}"
+msgstr "Version {version}"
+
+#: src/gui/view.rs:301
+#: src/gui/view.rs:492
+msgid "Width"
+msgstr "Width"
+
+#: src/gui/view.rs:490
+msgid "X"
+msgstr "X"
+
+#: src/gui/view.rs:490
+msgid "Y"
+msgstr "Y"
+
+#: src/gui/view.rs:787
+msgid "Zoom"
+msgstr "Zoom"
+
+#: src/gui/view.rs:370
+#: src/gui/view.rs:1709
+msgid "digiKam template"
+msgstr "digiKam template"
+
+#: src/gui/mod.rs:2197
+msgid "export worker stopped"
+msgstr "export worker stopped"
+
+#: src/gui/mod.rs:2218
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} file"
+msgstr[1] "{count} files"
+
+#: src/gui/mod.rs:1861
+#: src/gui/view.rs:1616
+msgid "{count} image"
+msgid_plural "{count} images"
+msgstr[0] "{count} image"
+msgstr[1] "{count} images"
+
+#: src/gui/mod.rs:2184
+#: src/gui/mod.rs:2288
+#: src/gui/view.rs:1608
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} page"
+msgstr[1] "{count} pages"
+
+#: src/gui/mod.rs:490
+#: src/gui/view.rs:1716
+msgid "{count} photo"
+msgid_plural "{count} photos"
+msgstr[0] "{count} photo"
+msgstr[1] "{count} photos"
+
+#: src/gui/view.rs:472
+msgid "{count} photo frame"
+msgid_plural "{count} photo frames"
+msgstr[0] "{count} photo frame"
+msgstr[1] "{count} photo frames"
+
+#: src/gui/mod.rs:1895
+msgid "{count} photograph loaded locally"
+msgid_plural "{count} photographs loaded locally"
+msgstr[0] "{count} photograph loaded locally"
+msgstr[1] "{count} photographs loaded locally"
+
+#: src/gui/view.rs:1748
+msgid "{count} saved"
+msgstr "{count} saved"
+
+#: src/gui/view.rs:1743
+msgid "{count} saved · default “{name}”"
+msgstr "{count} saved · default “{name}”"
+
+#: src/gui/mod.rs:484
+msgid "{label} — {width} × {height} cm ({photos})"
+msgstr "{label} — {width} × {height} cm ({photos})"
+
+#: src/gui/view.rs:1325
+msgid "{preset} · {width} × {height} cm"
+msgstr "{preset} · {width} × {height} cm"
+
+#: src/gui/mod.rs:1815
+msgid "“{name}” is no longer the default profile"
+msgstr "“{name}” is no longer the default profile"
+
+#: src/gui/mod.rs:1813
+msgid "“{name}” is now the default profile"
+msgstr "“{name}” is now the default profile"

@@ -1,0 +1,923 @@
+# Brazilian Portuguese catalog.
+# Crowd translation workflow: edit/upload this file from Weblate, Poedit or
+# any gettext tool. Untranslated or fuzzy entries fall back to English.
+msgid ""
+msgstr ""
+"Project-Id-Version: print-creator\n"
+"Report-Msgid-Bugs-To: https://github.com/neural-smith/print-creator/issues\n"
+"Language: pt_BR\n"
+"Language-Team: Português (Brasil)\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: src/gui/view.rs:1332
+msgid " · layout area {width} × {height} cm"
+msgstr " · área do layout {width} × {height} cm"
+
+#: src/gui/view.rs:1339
+msgid " · {count} template frame"
+msgid_plural " · {count} template frames"
+msgstr[0] " · {count} moldura de modelo"
+msgstr[1] " · {count} molduras de modelo"
+
+#: src/gui/view.rs:149
+msgid "About"
+msgstr "Sobre"
+
+#: src/gui/mod.rs:2706
+msgid "About Print Creator"
+msgstr "Sobre o Print Creator"
+
+#: src/gui/view.rs:370
+msgid "Adaptive"
+msgstr "Adaptativa"
+
+#: src/gui/view.rs:1705
+msgid "Adaptive · {count} per page"
+msgstr "Adaptativa · {count} por página"
+
+#: src/gui/mod.rs:2391
+msgid "Add an image folder"
+msgstr "Adicionar uma pasta de imagens"
+
+#: src/gui/mod.rs:2254
+msgid "Add at least one photo before exporting"
+msgstr "Adicione pelo menos uma foto antes de exportar"
+
+#: src/gui/view.rs:255
+msgid "Add at least one photo first"
+msgstr "Adicione pelo menos uma foto primeiro"
+
+#: src/gui/view.rs:537
+msgid "Add frame"
+msgstr "Adicionar moldura"
+
+#: src/gui/mod.rs:586
+msgid "Add photos to build your first layout"
+msgstr "Adicione fotos para montar seu primeiro layout"
+
+#: src/gui/view.rs:1472
+msgid "Add photos to build your print layout. You can also drop image files or folders anywhere in the window."
+msgstr "Adicione fotos para montar seu layout de impressão. Você também pode soltar arquivos de imagem ou pastas em qualquer lugar da janela."
+
+#: src/gui/view.rs:614
+msgid "Add photos, or drop image files or folders anywhere in the window."
+msgstr "Adicione fotos ou solte arquivos de imagem ou pastas em qualquer lugar da janela."
+
+#: src/gui/view.rs:163
+#: src/gui/view.rs:1480
+msgid "Add photos…"
+msgstr "Adicionar fotos…"
+
+#: src/gui/mod.rs:1858
+msgid "Added {added} · {total} total"
+msgstr "{added} · {total} no total"
+
+#: src/gui/view.rs:667
+msgid "All photos cleared"
+msgstr "Todas as fotos foram removidas"
+
+#: src/gui/mod.rs:2726
+msgid "Author: {author}"
+msgstr "Autor: {author}"
+
+#: src/gui/view.rs:328
+msgid "Auto-rotate photos"
+msgstr "Girar fotos automaticamente"
+
+#: src/gui/view.rs:934
+msgid "Backdrop"
+msgstr "Fundo"
+
+#: src/gui/view.rs:1195
+msgid "Blank uses the system default printer. Sends a temporary PDF to CUPS; no PDF file is saved."
+msgstr "Em branco usa a impressora padrão do sistema. Envia um PDF temporário ao CUPS; nenhum arquivo PDF é salvo."
+
+#: src/gui/view.rs:432
+msgid "Borderless template"
+msgstr "Modelo sem bordas"
+
+#: src/gui/view.rs:1114
+msgid "Browse…"
+msgstr "Procurar…"
+
+#: src/gui/mod.rs:2689
+msgid "CLI command copied to the clipboard"
+msgstr "Comando da CLI copiado para a área de transferência"
+
+#: src/gui/view.rs:929
+msgid "Caption color"
+msgstr "Cor da legenda"
+
+#: src/gui/mod.rs:2521
+msgid "Caption font selected"
+msgstr "Fonte da legenda selecionada"
+
+#: src/gui/view.rs:860
+#: src/gui/view.rs:1739
+msgid "Captions"
+msgstr "Legendas"
+
+#: src/gui/mod.rs:643
+#: src/gui/mod.rs:1358
+msgid "Choose a PDF filename"
+msgstr "Escolha um nome para o PDF"
+
+#: src/gui/mod.rs:2396
+msgid "Choose a caption font"
+msgstr "Escolher uma fonte para a legenda"
+
+#: src/gui/view.rs:257
+msgid "Choose a destination in Output first"
+msgstr "Escolha um destino em Saída primeiro"
+
+#: src/gui/view.rs:1183
+msgid "Choose a destination to export"
+msgstr "Escolha um destino para exportar"
+
+#: src/gui/mod.rs:2097
+msgid "Choose an output file or folder before exporting"
+msgstr "Escolha um arquivo ou pasta de saída antes de exportar"
+
+#: src/gui/view.rs:896
+msgid "Choose font…"
+msgstr "Escolher fonte…"
+
+#: src/gui/mod.rs:2397
+msgid "Choose output folder"
+msgstr "Escolher pasta de saída"
+
+#: src/gui/view.rs:661
+msgid "Clear all"
+msgstr "Limpar tudo"
+
+#: src/gui/view.rs:392
+msgid "Columns"
+msgstr "Colunas"
+
+#: src/gui/view.rs:687
+msgid "Copies"
+msgstr "Cópias"
+
+#: src/gui/view.rs:205
+msgid "Copy CLI command"
+msgstr "Copiar comando da CLI"
+
+#: src/gui/view.rs:206
+msgid "Copy a Bash command that reproduces the current job, including all photo settings"
+msgstr "Copia um comando Bash que reproduz o trabalho atual, incluindo todas as configurações das fotos"
+
+#: src/gui/mod.rs:2692
+msgid "Couldn't copy the CLI command. {error}"
+msgstr "Não foi possível copiar o comando da CLI. {error}"
+
+#: src/gui/mod.rs:2135
+#: src/gui/mod.rs:2260
+msgid "Couldn't export. {error}"
+msgstr "Não foi possível exportar. {error}"
+
+#: src/gui/mod.rs:1946
+#: src/gui/mod.rs:2468
+msgid "Couldn't import those templates. {error}"
+msgstr "Não foi possível importar esses modelos. {error}"
+
+#: src/gui/mod.rs:2515
+msgid "Couldn't load that job. Check it's a Print Creator JSON file, then try again. ({error})"
+msgstr "Não foi possível abrir esse trabalho. Verifique se é um arquivo JSON do Print Creator e tente de novo. ({error})"
+
+#: src/gui/mod.rs:2380
+#: src/gui/mod.rs:2417
+msgid "Couldn't open the file dialog. {error}"
+msgstr "Não foi possível abrir o seletor de arquivos. {error}"
+
+#: src/gui/mod.rs:2498
+msgid "Couldn't save the job. {error}"
+msgstr "Não foi possível salvar o trabalho. {error}"
+
+#: src/gui/mod.rs:1761
+msgid "Couldn't save the preset. {error}"
+msgstr "Não foi possível salvar a predefinição. {error}"
+
+#: src/gui/mod.rs:2320
+msgid "Couldn't save the project. {error}"
+msgstr "Não foi possível salvar o projeto. {error}"
+
+#: src/gui/mod.rs:2483
+msgid "Couldn't save the template. {error}"
+msgstr "Não foi possível salvar o modelo. {error}"
+
+#: src/gui/mod.rs:1801
+#: src/gui/mod.rs:1820
+msgid "Couldn't update presets. {error}"
+msgstr "Não foi possível atualizar as predefinições. {error}"
+
+#: src/gui/view.rs:793
+msgid "Crop X"
+msgstr "Recorte X"
+
+#: src/gui/view.rs:799
+msgid "Crop Y"
+msgstr "Recorte Y"
+
+#: src/gui/mod.rs:458
+msgid "Custom"
+msgstr "Personalizado"
+
+#: src/gui/view.rs:809
+msgid "Custom caption"
+msgstr "Legenda personalizada"
+
+#: src/gui/mod.rs:749
+#: src/gui/view.rs:870
+#: src/gui/view.rs:1728
+msgid "Custom text"
+msgstr "Texto personalizado"
+
+#: src/gui/view.rs:281
+msgid "Custom — {width} × {height} cm"
+msgstr "Personalizado — {width} × {height} cm"
+
+#: src/theme.rs:46
+msgid "Dark — Mocha"
+msgstr "Escuro — Mocha"
+
+#: src/gui/view.rs:1033
+msgid "Default profile (click to unset)"
+msgstr "Perfil padrão (clique para desmarcar)"
+
+#: src/gui/view.rs:1049
+msgid "Delete this preset"
+msgstr "Excluir esta predefinição"
+
+#: src/gui/mod.rs:1799
+msgid "Deleted preset “{name}”"
+msgstr "Predefinição “{name}” excluída"
+
+#: src/gui/view.rs:1078
+msgid "Destination type"
+msgstr "Tipo de destino"
+
+#: src/gui/view.rs:340
+msgid "Do not crop photos"
+msgstr "Não recortar fotos"
+
+#: src/gui/view.rs:1810
+msgid "Drop local image files or folders (file paths are required)"
+msgstr "Solte arquivos de imagem ou pastas locais (caminhos de arquivo são necessários)"
+
+#: src/gui/mod.rs:748
+#: src/gui/view.rs:1727
+msgid "EXIF comment"
+msgstr "Comentário EXIF"
+
+#: src/gui/mod.rs:747
+#: src/gui/view.rs:1726
+msgid "EXIF date/time"
+msgstr "Data/hora EXIF"
+
+#: src/gui/view.rs:1240
+msgid "Embed photos at their original resolution (lossless PDF, larger file). Cropping still happens in PDF geometry."
+msgstr "Incorpora as fotos na resolução original (PDF sem perdas, arquivo maior). O recorte continua acontecendo na geometria do PDF."
+
+#: src/gui/mod.rs:787
+msgid "Error"
+msgstr "Erro"
+
+#: src/gui/view.rs:440
+msgid "Expand template frames to the paper edges and remove the spacing between adjacent frames."
+msgstr "Expande as molduras do modelo até as bordas do papel e remove o espaçamento entre molduras adjacentes."
+
+#: src/gui/mod.rs:472
+msgid "Export PDF"
+msgstr "Exportar PDF"
+
+#: src/gui/mod.rs:2238
+#: src/gui/mod.rs:2240
+#: src/gui/mod.rs:2301
+msgid "Export failed. {error}"
+msgstr "Falha na exportação. {error}"
+
+#: src/gui/mod.rs:473
+msgid "Export pages"
+msgstr "Exportar páginas"
+
+#: src/gui/mod.rs:474
+msgid "Export to GIMP"
+msgstr "Exportar para o GIMP"
+
+#: src/gui/mod.rs:2227
+msgid "Exported {count} file"
+msgid_plural "Exported {count} files"
+msgstr[0] "Exportado {count} arquivo"
+msgstr[1] "Exportados {count} arquivos"
+
+#: src/gui/mod.rs:2215
+msgid "Exported {files} · last: {last}"
+msgstr "Exportado(s): {files} · último: {last}"
+
+#: src/gui/mod.rs:2145
+msgid "Exporting… rendering page 1 of {total}"
+msgstr "Exportando… renderizando página 1 de {total}"
+
+#: src/gui/mod.rs:2180
+msgid "Exporting… {done} of {total} rendered"
+msgstr "Exportando… {done} de {total} renderizadas"
+
+#: src/gui/mod.rs:2383
+#: src/gui/mod.rs:2420
+msgid "File dialog closed unexpectedly"
+msgstr "O seletor de arquivos fechou inesperadamente"
+
+#: src/gui/mod.rs:2378
+#: src/gui/mod.rs:2415
+#: src/gui/mod.rs:2438
+msgid "File selection canceled"
+msgstr "Seleção de arquivo cancelada"
+
+#: src/gui/view.rs:1312
+#: src/gui/view.rs:1725
+msgid "Filename"
+msgstr "Nome do arquivo"
+
+#: src/gui/view.rs:760
+msgid "Fill / crop"
+msgstr "Preencher / recortar"
+
+#: src/gui/mod.rs:2204
+msgid "Finished — sent to the printer or skipped existing output"
+msgstr "Concluído — enviado para a impressora ou saída existente ignorada"
+
+#: src/gui/view.rs:760
+msgid "Fit / no crop"
+msgstr "Ajustar / sem recorte"
+
+#: src/gui/view.rs:348
+msgid "Fit the whole photo inside its frame; empty frame space shows the paper background."
+msgstr "Encaixa a foto inteira na moldura; o espaço vazio mostra o fundo do papel."
+
+#: src/gui/view.rs:736
+msgid "Flip horizontal"
+msgstr "Espelhar horizontalmente"
+
+#: src/gui/view.rs:747
+msgid "Flip vertical"
+msgstr "Espelhar verticalmente"
+
+#: src/theme.rs:45
+msgid "Follow desktop"
+msgstr "Seguir o ambiente"
+
+#: src/gui/mod.rs:510
+msgid "Follow system"
+msgstr "Seguir o sistema"
+
+#: src/gui/view.rs:882
+msgid "Font family"
+msgstr "Família da fonte"
+
+#: src/gui/view.rs:944
+msgid "Font file: {path}"
+msgstr "Arquivo da fonte: {path}"
+
+#: src/gui/view.rs:914
+msgid "Font size"
+msgstr "Tamanho da fonte"
+
+#: src/gui/view.rs:482
+msgid "Frame {number} — {width} × {height} cm"
+msgstr "Moldura {number} — {width} × {height} cm"
+
+#: src/gui/mod.rs:465
+msgid "GIMP pages"
+msgstr "Páginas para o GIMP"
+
+#: src/gui/view.rs:402
+#: src/gui/view.rs:413
+msgid "Gap"
+msgstr "Espaço"
+
+#: src/gui/mod.rs:2266
+msgid "Generating PDF in this browser tab…"
+msgstr "Gerando o PDF nesta aba do navegador…"
+
+#: src/gui/view.rs:781
+msgid "Global no-crop is on, so this photo fits entirely inside its frame."
+msgstr "O modo global sem recorte está ativo: esta foto será encaixada inteira na moldura."
+
+#: src/gui/view.rs:370
+msgid "Grid"
+msgstr "Grade"
+
+#: src/gui/view.rs:1700
+msgid "Grid {rows}×{columns}"
+msgstr "Grade {rows}×{columns}"
+
+#: src/gui/view.rs:1540
+msgid "Guides aren't printed"
+msgstr "As guias não são impressas"
+
+#: src/gui/view.rs:301
+#: src/gui/view.rs:494
+msgid "Height"
+msgstr "Altura"
+
+#: src/gui/view.rs:1257
+msgid "If the destination already exists"
+msgstr "Se o destino já existir"
+
+#: src/gui/view.rs:1535
+msgid "Image frames"
+msgstr "Molduras das fotos"
+
+#: src/gui/view.rs:758
+msgid "Image placement"
+msgstr "Posicionamento da imagem"
+
+#: src/gui/view.rs:177
+msgid "Import"
+msgstr "Importar"
+
+#: src/gui/mod.rs:2393
+msgid "Import digiKam templates"
+msgstr "Importar modelos do digiKam"
+
+#: src/gui/mod.rs:582
+msgid "Import photos or drag them onto the page"
+msgstr "Importe fotos ou arraste-as para a página"
+
+#: src/gui/view.rs:612
+msgid "Import photos or drag them onto the page. Dropping a folder adds every supported image inside it."
+msgstr "Importe fotos ou arraste-as para a página. Soltar uma pasta adiciona todas as imagens compatíveis dentro dela."
+
+#: src/gui/mod.rs:2457
+msgid "Imported {count} digiKam layout"
+msgid_plural "Imported {count} digiKam layouts"
+msgstr[0] "{count} layout do digiKam importado"
+msgstr[1] "{count} layouts do digiKam importados"
+
+#: src/gui/mod.rs:1935
+msgid "Imported {count} digiKam template"
+msgid_plural "Imported {count} digiKam templates"
+msgstr[0] "{count} modelo do digiKam importado"
+msgstr[1] "{count} modelos do digiKam importados"
+
+#: src/gui/view.rs:1246
+#: src/gui/view.rs:1302
+msgid "JPEG quality"
+msgstr "Qualidade JPEG"
+
+#: src/gui/view.rs:137
+msgid "Language"
+msgstr "Idioma"
+
+#: src/gui/view.rs:1737
+msgid "Layout"
+msgstr "Layout"
+
+#: src/gui/view.rs:368
+msgid "Layout type"
+msgstr "Tipo de layout"
+
+#: src/gui/mod.rs:2731
+msgid "License: {license}"
+msgstr "Licença: {license}"
+
+#: src/theme.rs:47
+msgid "Light — Latte"
+msgstr "Claro — Latte"
+
+#: src/gui/view.rs:1015
+msgid "Load this preset"
+msgstr "Carregar esta predefinição"
+
+#: src/gui/mod.rs:579
+msgid "Loaded default preset “{name}”"
+msgstr "Perfil padrão “{name}” carregado"
+
+#: src/gui/mod.rs:1783
+msgid "Loaded preset “{name}”"
+msgstr "Predefinição “{name}” carregada"
+
+#: src/gui/mod.rs:1785
+msgid "Loaded preset “{name}” · {dropped} missing photos skipped"
+msgstr "Predefinição “{name}” carregada · {dropped} fotos ausentes ignoradas"
+
+#: src/gui/mod.rs:2512
+msgid "Loaded · {path}"
+msgstr "Carregado · {path}"
+
+#: src/gui/view.rs:976
+msgid "Make it the default profile"
+msgstr "Tornar o perfil padrão"
+
+#: src/gui/view.rs:400
+#: src/gui/view.rs:411
+msgid "Margin"
+msgstr "Margem"
+
+#: src/gui/view.rs:833
+msgid "Move down"
+msgstr "Mover para baixo"
+
+#: src/gui/view.rs:820
+msgid "Move this photo earlier in the layout"
+msgstr "Move esta foto para antes no layout"
+
+#: src/gui/view.rs:834
+msgid "Move this photo later in the layout"
+msgstr "Move esta foto para depois no layout"
+
+#: src/gui/view.rs:819
+msgid "Move up"
+msgstr "Mover para cima"
+
+#: src/gui/view.rs:1162
+msgid "Multipage PDF (one file)"
+msgstr "PDF com várias páginas (um arquivo)"
+
+#: src/gui/mod.rs:2476
+msgid "My Photo Layout"
+msgstr "Meu layout de fotos"
+
+#: src/gui/mod.rs:745
+msgid "No captions"
+msgstr "Sem legendas"
+
+#: src/gui/view.rs:1465
+msgid "No photos yet"
+msgstr "Nenhuma foto ainda"
+
+#: src/gui/view.rs:992
+msgid "No saved presets yet."
+msgstr "Nenhuma predefinição salva ainda."
+
+#: src/gui/mod.rs:2586
+msgid "No supported image files found in that selection"
+msgstr "Nenhum arquivo de imagem compatível encontrado nessa seleção"
+
+#: src/gui/view.rs:1164
+msgid "One page-0001 file per sheet"
+msgstr "Um arquivo page-0001 por folha"
+
+#: src/gui/view.rs:1271
+msgid "Open destination folder after export"
+msgstr "Abrir a pasta de destino após exportar"
+
+#: src/gui/mod.rs:2395
+msgid "Open print job"
+msgstr "Abrir trabalho de impressão"
+
+#: src/gui/view.rs:220
+msgid "Open project…"
+msgstr "Abrir projeto…"
+
+#: src/gui/mod.rs:1362
+#: src/gui/mod.rs:1397
+msgid "Optional per-photo text"
+msgstr "Texto opcional por foto"
+
+#: src/gui/view.rs:1740
+msgid "Output"
+msgstr "Saída"
+
+#: src/gui/mod.rs:2557
+msgid "Output folder · {path}"
+msgstr "Pasta de saída · {path}"
+
+#: src/gui/mod.rs:784
+msgid "Overwrite"
+msgstr "Substituir"
+
+#: src/gui/mod.rs:2285
+msgid "PDF created · {pages} · {size} MiB"
+msgstr "PDF criado · {pages} · {size} MiB"
+
+#: src/gui/mod.rs:2535
+msgid "PDF destination · {path}"
+msgstr "Destino do PDF · {path}"
+
+#: src/gui/view.rs:1731
+msgid "PDF download"
+msgstr "Download do PDF"
+
+#: src/gui/mod.rs:463
+msgid "PDF file"
+msgstr "Arquivo PDF"
+
+#: src/gui/view.rs:1215
+msgid "PNG and TIFF page images are lossless."
+msgstr "Páginas em PNG e TIFF são sem perdas."
+
+#: src/gui/view.rs:1736
+msgid "Page"
+msgstr "Página"
+
+#: src/gui/view.rs:1206
+msgid "Page image format"
+msgstr "Formato das imagens de página"
+
+#: src/gui/mod.rs:464
+msgid "Page images"
+msgstr "Imagens de página"
+
+#: src/gui/view.rs:1380
+msgid "Page {current} of {pages}"
+msgstr "Página {current} de {pages}"
+
+#: src/gui/view.rs:354
+msgid "Paper color"
+msgstr "Cor do papel"
+
+#: src/gui/view.rs:1528
+msgid "Paper edge"
+msgstr "Borda do papel"
+
+#: src/gui/view.rs:292
+msgid "Paper preset"
+msgstr "Tamanho do papel"
+
+#: src/gui/view.rs:119
+msgid "Photo print layout studio"
+msgstr "Estúdio de layout para impressão de fotos"
+
+#: src/gui/mod.rs:2736
+msgid "Photo print layouts with digiKam-compatible templates"
+msgstr "Layouts de impressão de fotos com modelos compatíveis com o digiKam"
+
+#: src/gui/view.rs:1738
+msgid "Photos"
+msgstr "Fotos"
+
+#: src/gui/view.rs:1317
+msgid "Photos and PDFs stay in your browser; nothing is uploaded."
+msgstr "Fotos e PDFs ficam no seu navegador; nada é enviado."
+
+#: src/gui/view.rs:409
+msgid "Photos per page"
+msgstr "Fotos por página"
+
+#: src/gui/view.rs:1232
+msgid "Preserve source image pixels"
+msgstr "Preservar os pixels originais"
+
+#: src/gui/view.rs:1286
+msgid "Preserve source pixels (lossless PDF)"
+msgstr "Preservar pixels originais (PDF sem perdas)"
+
+#: src/gui/mod.rs:652
+#: src/gui/mod.rs:1349
+msgid "Preset name"
+msgstr "Nome da predefinição"
+
+#: src/gui/view.rs:1750
+msgid "Presets"
+msgstr "Predefinições"
+
+#: src/gui/mod.rs:2077
+msgid "Preview unavailable. {error}"
+msgstr "Pré-visualização indisponível. {error}"
+
+#: src/gui/mod.rs:475
+msgid "Print"
+msgstr "Imprimir"
+
+#: src/gui/view.rs:1356
+msgid "Print preview"
+msgstr "Pré-visualização"
+
+#: src/gui/mod.rs:466
+msgid "Printer (CUPS)"
+msgstr "Impressora (CUPS)"
+
+#: src/gui/view.rs:1190
+msgid "Printer name"
+msgstr "Nome da impressora"
+
+#: src/gui/view.rs:1601
+msgid "Private · Local processing"
+msgstr "Privado · Processamento local"
+
+#: src/gui/mod.rs:1915
+msgid "Project restored with its embedded photos"
+msgstr "Projeto restaurado com as fotos incorporadas"
+
+#: src/gui/view.rs:847
+msgid "Remove"
+msgstr "Remover"
+
+#: src/gui/view.rs:504
+msgid "Remove frame"
+msgstr "Remover moldura"
+
+#: src/gui/mod.rs:786
+msgid "Rename"
+msgstr "Renomear"
+
+#: src/gui/view.rs:1266
+msgid "Rename keeps existing files and adds -1, -2, … to the new export's name."
+msgstr "Renomear mantém os arquivos existentes e acrescenta -1, -2, … ao nome do novo arquivo."
+
+#: src/gui/view.rs:1450
+msgid "Rendering preview…"
+msgstr "Renderizando pré-visualização…"
+
+#: src/gui/view.rs:703
+msgid "Rotate left"
+msgstr "Girar à esquerda"
+
+#: src/gui/view.rs:308
+msgid "Rotate paper"
+msgstr "Girar papel"
+
+#: src/gui/view.rs:716
+msgid "Rotate right"
+msgstr "Girar à direita"
+
+#: src/gui/view.rs:385
+msgid "Rows"
+msgstr "Linhas"
+
+#: src/gui/view.rs:193
+msgid "Save"
+msgstr "Salvar"
+
+#: src/gui/view.rs:954
+msgid "Save current settings as a preset"
+msgstr "Salvar as configurações atuais como predefinição"
+
+#: src/gui/view.rs:968
+msgid "Save preset"
+msgstr "Salvar predefinição"
+
+#: src/gui/view.rs:230
+msgid "Save project"
+msgstr "Salvar projeto"
+
+#: src/gui/mod.rs:1755
+msgid "Saved preset “{name}”"
+msgstr "Predefinição “{name}” salva"
+
+#: src/gui/mod.rs:1753
+msgid "Saved preset “{name}” as the default profile"
+msgstr "Predefinição “{name}” salva como perfil padrão"
+
+#: src/gui/mod.rs:2479
+msgid "Saved template · {path}"
+msgstr "Modelo salvo · {path}"
+
+#: src/gui/mod.rs:2496
+msgid "Saved · {path}"
+msgstr "Salvo · {path}"
+
+#: src/gui/mod.rs:2576
+msgid "Scanning images…"
+msgstr "Procurando imagens…"
+
+#: src/gui/mod.rs:2350
+msgid "Select a location in the file dialog…"
+msgstr "Selecione um local no seletor de arquivos…"
+
+#: src/gui/mod.rs:2390
+msgid "Select photos"
+msgstr "Selecionar fotos"
+
+#: src/gui/view.rs:684
+msgid "Selected photo"
+msgstr "Foto selecionada"
+
+#: src/gui/mod.rs:2317
+msgid "Self-contained project downloaded"
+msgstr "Projeto autocontido baixado"
+
+#: src/gui/mod.rs:2207
+msgid "Sent to printer"
+msgstr "Enviado para a impressora"
+
+#: src/gui/view.rs:1035
+msgid "Set as default profile"
+msgstr "Definir como perfil padrão"
+
+#: src/gui/mod.rs:785
+msgid "Skip existing"
+msgstr "Ignorar existentes"
+
+#: src/gui/mod.rs:650
+#: src/gui/mod.rs:1352
+msgid "System default printer"
+msgstr "Impressora padrão do sistema"
+
+#: src/gui/view.rs:446
+msgid "Template"
+msgstr "Modelo"
+
+#: src/gui/view.rs:460
+msgid "Template auto-rotate"
+msgstr "Girar modelo automaticamente"
+
+#: src/gui/view.rs:126
+msgid "Theme"
+msgstr "Tema"
+
+#: src/gui/view.rs:1561
+msgid "Updating preview"
+msgstr "Atualizando pré-visualização"
+
+#: src/gui/view.rs:1139
+msgid "Use Documents"
+msgstr "Usar Documentos"
+
+#: src/gui/mod.rs:2712
+msgid "Version {version}"
+msgstr "Versão {version}"
+
+#: src/gui/view.rs:301
+#: src/gui/view.rs:492
+msgid "Width"
+msgstr "Largura"
+
+#: src/gui/view.rs:490
+msgid "X"
+msgstr "X"
+
+#: src/gui/view.rs:490
+msgid "Y"
+msgstr "Y"
+
+#: src/gui/view.rs:787
+msgid "Zoom"
+msgstr "Zoom"
+
+#: src/gui/view.rs:370
+#: src/gui/view.rs:1709
+msgid "digiKam template"
+msgstr "Modelo do digiKam"
+
+#: src/gui/mod.rs:2197
+msgid "export worker stopped"
+msgstr "O processo de exportação parou"
+
+#: src/gui/mod.rs:2218
+msgid "{count} file"
+msgid_plural "{count} files"
+msgstr[0] "{count} arquivo"
+msgstr[1] "{count} arquivos"
+
+#: src/gui/mod.rs:1861
+#: src/gui/view.rs:1616
+msgid "{count} image"
+msgid_plural "{count} images"
+msgstr[0] "{count} imagem"
+msgstr[1] "{count} imagens"
+
+#: src/gui/mod.rs:2184
+#: src/gui/mod.rs:2288
+#: src/gui/view.rs:1608
+msgid "{count} page"
+msgid_plural "{count} pages"
+msgstr[0] "{count} página"
+msgstr[1] "{count} páginas"
+
+#: src/gui/mod.rs:490
+#: src/gui/view.rs:1716
+msgid "{count} photo"
+msgid_plural "{count} photos"
+msgstr[0] "{count} foto"
+msgstr[1] "{count} fotos"
+
+#: src/gui/view.rs:472
+msgid "{count} photo frame"
+msgid_plural "{count} photo frames"
+msgstr[0] "{count} moldura de foto"
+msgstr[1] "{count} molduras de foto"
+
+#: src/gui/mod.rs:1895
+msgid "{count} photograph loaded locally"
+msgid_plural "{count} photographs loaded locally"
+msgstr[0] "{count} fotografia carregada localmente"
+msgstr[1] "{count} fotografias carregadas localmente"
+
+#: src/gui/view.rs:1748
+msgid "{count} saved"
+msgstr "{count} salvas"
+
+#: src/gui/view.rs:1743
+msgid "{count} saved · default “{name}”"
+msgstr "{count} salvas · padrão “{name}”"
+
+#: src/gui/mod.rs:484
+msgid "{label} — {width} × {height} cm ({photos})"
+msgstr "{label} — {width} × {height} cm ({photos})"
+
+#: src/gui/view.rs:1325
+msgid "{preset} · {width} × {height} cm"
+msgstr "{preset} · {width} × {height} cm"
+
+#: src/gui/mod.rs:1815
+msgid "“{name}” is no longer the default profile"
+msgstr "“{name}” não é mais o perfil padrão"
+
+#: src/gui/mod.rs:1813
+msgid "“{name}” is now the default profile"
+msgstr "“{name}” agora é o perfil padrão"

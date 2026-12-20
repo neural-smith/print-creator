@@ -42,9 +42,9 @@ pub enum Appearance {
 impl Appearance {
     pub fn label(self) -> &'static str {
         match self {
-            Self::System => "Follow desktop",
-            Self::Dark => "Dark — Mocha",
-            Self::Light => "Light — Latte",
+            Self::System => crate::tr!("Follow desktop"),
+            Self::Dark => crate::tr!("Dark — Mocha"),
+            Self::Light => crate::tr!("Light — Latte"),
         }
     }
 

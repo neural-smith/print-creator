@@ -136,9 +136,7 @@ pub fn run(endpoint: Option<String>) -> Result<(), JsValue> {
     // Icons are fetched on demand from `<endpoint>/assets/icons/...` on the
     // web (the desktop bundle embeds them). The page loader passes its own
     // directory URL without a trailing slash.
-    let app = app.with_assets(crate::gui::AppAssets::new(
-        endpoint.unwrap_or_default(),
-    ));
+    let app = app.with_assets(crate::gui::AppAssets::new(endpoint.unwrap_or_default()));
 
     let launch = move |cx: &mut App| {
         gpui_kit::init(cx);

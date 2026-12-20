@@ -90,6 +90,7 @@ Artifacts are created under `dist/packages/`.
 - Outputs: Multipage PDF, page images, CUPS printing
 - CLI: `gui`, `quick`, `render`, `list-templates` subcommands
 - Themes: Catppuccin Mocha/Latte Sapphire, automatic desktop appearance following
+- Translations: English and Brazilian Portuguese, auto-detected from the system/browser with a manual picker; gettext PO catalogs compile into the binary at build time (see [`locales/README.md`](locales/README.md))
 - WebAssembly browser editor: https://neural-smith.github.io/print-creator/
 
 ## Project Structure

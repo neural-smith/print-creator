@@ -3,6 +3,7 @@
 // element trees from that state, per GPUI Kit's ownership rules.
 
 use super::*;
+use crate::{tr, trf, trn};
 
 // Rendering. Regions are `render_<area>` methods; controls are the shared
 // GPUI Component ones, sized by tier, colored only from theme tokens
@@ -115,26 +116,37 @@ impl PrintCreatorView {
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child("Photo print layout studio"),
+                    .child(tr!("Photo print layout studio")),
             )
             .child(div().flex_1())
             .child(
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child("Theme"),
+                    .child(tr!("Theme")),
             )
             .child(
                 div()
-                    .w(px(208.0))
+                    .w(px(176.0))
                     .child(Select::new(&self.sel_appearance).small()),
+            )
+            .child(
+                div()
+                    .text_sm()
+                    .text_color(cx.theme().muted_foreground)
+                    .child(tr!("Language")),
+            )
+            .child(
+                div()
+                    .w(px(168.0))
+                    .child(Select::new(&self.sel_language).small()),
             )
             .child(
                 Button::new("about")
                     .ghost()
                     .small()
                     .icon(IconName::Info)
-                    .label("About")
+                    .label(tr!("About"))
                     .on_click(cx.listener(|this, _, window, cx| this.show_about(window, cx))),
             );
 
@@ -148,7 +160,7 @@ impl PrintCreatorView {
                 Button::new("add-photos")
                     .small()
                     .icon(IconName::ImagePlus)
-                    .label("Add photos…")
+                    .label(tr!("Add photos…"))
                     .on_click(cx.listener(|this, _, window, cx| this.pick_photos(window, cx))),
             );
 
@@ -162,7 +174,7 @@ impl PrintCreatorView {
                             Button::new("import")
                                 .small()
                                 .icon(IconName::FolderOpen)
-                                .label("Import"),
+                                .label(tr!("Import")),
                         )
                         .dropdown_menu(|menu, _, _| {
                             menu.menu("Add folder…", Box::new(AddFolder))
@@ -178,7 +190,7 @@ impl PrintCreatorView {
                             Button::new("save")
                                 .small()
                                 .icon(IconName::Save)
-                                .label("Save"),
+                                .label(tr!("Save")),
                         )
                         .dropdown_menu(|menu, _, _| {
                             menu.menu("Save job…", Box::new(SaveJobFile))
@@ -190,8 +202,8 @@ impl PrintCreatorView {
                         .ghost()
                         .small()
                         .icon(IconName::Copy)
-                        .label("Copy CLI command")
-                        .tooltip("Copy a Bash command that reproduces the current job, including all photo settings")
+                        .label(tr!("Copy CLI command"))
+                        .tooltip(tr!("Copy a Bash command that reproduces the current job, including all photo settings"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.copy_cli_command(window, cx)
                         })),
@@ -205,7 +217,7 @@ impl PrintCreatorView {
                         .ghost()
                         .small()
                         .icon(IconName::FolderOpen)
-                        .label("Open project…")
+                        .label(tr!("Open project…"))
                         .on_click(
                             cx.listener(|this, _, window, cx| this.pick_load_job(window, cx)),
                         ),
@@ -215,7 +227,7 @@ impl PrintCreatorView {
                         .ghost()
                         .small()
                         .icon(IconName::Save)
-                        .label("Save project")
+                        .label(tr!("Save project"))
                         .on_click(cx.listener(|this, _, window, cx| this.save_job(window, cx))),
                 );
         }
@@ -240,9 +252,9 @@ impl PrintCreatorView {
         export = export.disabled(export_disabled);
         if export_disabled && !self.exporting {
             export = export.tooltip(if IS_WEB {
-                "Add at least one photo first"
+                tr!("Add at least one photo first")
             } else {
-                "Choose a destination in Output first"
+                tr!("Choose a destination in Output first")
             });
         }
         toolbar = toolbar.child(div().flex_1()).child(export);
@@ -266,10 +278,10 @@ impl PrintCreatorView {
         let placeholder = if matched {
             String::new()
         } else {
-            format!(
-                "Custom — {:.2} × {:.2} cm",
-                self.job.page.width_mm / 10.0,
-                self.job.page.height_mm / 10.0
+            trf!(
+                "Custom — {width} × {height} cm",
+                width = format!("{:.2}", self.job.page.width_mm / 10.0),
+                height = format!("{:.2}", self.job.page.height_mm / 10.0)
             )
         };
         v_flex()
@@ -277,7 +289,7 @@ impl PrintCreatorView {
             .child(
                 Form::new().child(
                     Field::new()
-                        .label("Paper preset")
+                        .label(tr!("Paper preset"))
                         .child(
                             Select::new(&self.sel_page)
                                 .small()
@@ -286,14 +298,14 @@ impl PrintCreatorView {
                         ),
                 ),
             )
-            .child(self.cm_pair("Width", &self.in_page_w.clone(), "Height", &self.in_page_h.clone(), cx))
+            .child(self.cm_pair(tr!("Width"), &self.in_page_w.clone(), tr!("Height"), &self.in_page_h.clone(), cx))
             .child(
                 h_flex().gap_2().items_center().child(
                     Button::new("rotate-paper")
                         .ghost()
                         .small()
                         .icon(IconName::RotateCw)
-                        .label("Rotate paper")
+                        .label(tr!("Rotate paper"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             std::mem::swap(
                                 &mut this.job.page.width_mm,
@@ -313,7 +325,7 @@ impl PrintCreatorView {
             ))
             .child(
                 Checkbox::new("auto-rotate")
-                    .label("Auto-rotate photos")
+                    .label(tr!("Auto-rotate photos"))
                     .checked(self.job.auto_rotate)
                     .on_change(cx.listener(|this, checked, _, cx| {
                         this.job.auto_rotate = *checked;
@@ -325,7 +337,7 @@ impl PrintCreatorView {
                     .gap_1()
                     .child(
                         Checkbox::new("disable-crop")
-                            .label("Do not crop photos")
+                            .label(tr!("Do not crop photos"))
                             .checked(self.job.disable_crop)
                             .on_change(cx.listener(|this, checked, _, cx| {
                                 this.job.disable_crop = *checked;
@@ -333,13 +345,13 @@ impl PrintCreatorView {
                             })),
                     )
                     .child(self.help_text(
-                        "Fit the whole photo inside its frame; empty frame space shows the paper background.",
+                        tr!("Fit the whole photo inside its frame; empty frame space shows the paper background."),
                         cx,
                     )),
             )
             .child(
                 Field::new()
-                    .label("Paper color")
+                    .label(tr!("Paper color"))
                     .child(ColorPicker::new(&self.color_bg))
                     .into_any_element(),
             )
@@ -353,9 +365,9 @@ impl PrintCreatorView {
             Layout::Template { .. } => 2,
         };
         let mut section = v_flex().gap_3().child(
-            Field::new().label("Layout type").child(
+            Field::new().label(tr!("Layout type")).child(
                 RadioGroup::vertical("layout-type")
-                    .children(["Grid", "Adaptive", "digiKam template"])
+                    .children([tr!("Grid"), tr!("Adaptive"), tr!("digiKam template")])
                     .selected_index(Some(kind_ix))
                     .on_change(cx.listener(|this, ix: &usize, window, cx| {
                         this.set_layout_kind(*ix, window, cx);
@@ -370,14 +382,14 @@ impl PrintCreatorView {
                         Form::new()
                             .columns(2)
                             .child(
-                                Field::new().label("Rows").child(
+                                Field::new().label(tr!("Rows")).child(
                                     NumberInput::new(&self.in_rows)
                                         .small()
                                         .accessibility_label("Rows"),
                                 ),
                             )
                             .child(
-                                Field::new().label("Columns").child(
+                                Field::new().label(tr!("Columns")).child(
                                     NumberInput::new(&self.in_cols)
                                         .small()
                                         .accessibility_label("Columns"),
@@ -385,20 +397,20 @@ impl PrintCreatorView {
                             ),
                     )
                     .child(self.cm_pair(
-                        "Margin",
+                        tr!("Margin"),
                         &self.in_margin.clone(),
-                        "Gap",
+                        tr!("Gap"),
                         &self.in_gap.clone(),
                         cx,
                     ));
             }
             Layout::Adaptive { .. } => {
                 section = section
-                    .child(self.int_field("Photos per page", &self.in_photos_per_page.clone()))
+                    .child(self.int_field(tr!("Photos per page"), &self.in_photos_per_page.clone()))
                     .child(self.cm_pair(
-                        "Margin",
+                        tr!("Margin"),
                         &self.in_margin.clone(),
-                        "Gap",
+                        tr!("Gap"),
                         &self.in_gap.clone(),
                         cx,
                     ));
@@ -417,7 +429,7 @@ impl PrintCreatorView {
                             .gap_1()
                             .child(
                                 Checkbox::new("borderless-templates")
-                                    .label("Borderless template")
+                                    .label(tr!("Borderless template"))
                                     .checked(self.job.borderless_templates)
                                     .on_change(cx.listener(|this, checked, _, cx| {
                                         this.job.borderless_templates = *checked;
@@ -425,13 +437,13 @@ impl PrintCreatorView {
                                     })),
                             )
                             .child(self.help_text(
-                                "Expand template frames to the paper edges and remove the spacing between adjacent frames.",
+                                tr!("Expand template frames to the paper edges and remove the spacing between adjacent frames."),
                                 cx,
                             )),
                     )
                     .child(
                         Form::new().child(
-                            Field::new().label("Template").child(
+                            Field::new().label(tr!("Template")).child(
                                 Select::new(&self.sel_template)
                                     .small()
                                     .placeholder(if name.is_empty() {
@@ -445,7 +457,7 @@ impl PrintCreatorView {
                     )
                     .child(
                         Checkbox::new("template-auto-rotate")
-                            .label("Template auto-rotate")
+                            .label(tr!("Template auto-rotate"))
                             .checked(auto_rotate)
                             .on_change(cx.listener(|this, checked, _, cx| {
                                 if let Layout::Template { auto_rotate, .. } =
@@ -457,7 +469,7 @@ impl PrintCreatorView {
                             })),
                     )
                     .child(self.help_text(
-                        &format!("{} photo frames", slots.len()),
+                        &crate::i18n::fill(trn!("{count} photo frame", "{count} photo frames", slots.len() as u64), &[("count", slots.len().to_string())]),
                         cx,
                     ));
 
@@ -467,23 +479,29 @@ impl PrintCreatorView {
                     };
                     let frame_id = ui.id;
                     let can_remove = slots.len() > 1;
-                    let header = format!(
-                        "Frame {} — {:.2} × {:.2} cm",
-                        ix + 1,
-                        slot.width / 10.0,
-                        slot.height / 10.0
+                    let header = trf!(
+                        "Frame {number} — {width} × {height} cm",
+                        number = ix + 1,
+                        width = format!("{:.2}", slot.width / 10.0),
+                        height = format!("{:.2}", slot.height / 10.0)
                     );
                     let content = v_flex()
                         .gap_2()
-                        .child(self.cm_pair("X", &ui.x.clone(), "Y", &ui.y.clone(), cx))
-                        .child(self.cm_pair("Width", &ui.w.clone(), "Height", &ui.h.clone(), cx))
+                        .child(self.cm_pair(tr!("X"), &ui.x.clone(), tr!("Y"), &ui.y.clone(), cx))
+                        .child(self.cm_pair(
+                            tr!("Width"),
+                            &ui.w.clone(),
+                            tr!("Height"),
+                            &ui.h.clone(),
+                            cx,
+                        ))
                         .child(
                             h_flex().gap_2().child(
                                 Button::new(("frame-remove", frame_id))
                                     .ghost()
                                     .small()
                                     .icon(IconName::X)
-                                    .label("Remove frame")
+                                    .label(tr!("Remove frame"))
                                     .disabled(!can_remove)
                                     .on_click(cx.listener(move |this, _, window, cx| {
                                         this.remove_frame(frame_id, window, cx);
@@ -516,7 +534,7 @@ impl PrintCreatorView {
                         .outline()
                         .small()
                         .icon(IconName::Plus)
-                        .label("Add frame")
+                        .label(tr!("Add frame"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             if let Layout::Template { slots, .. } = &mut this.job.layout {
                                 slots.push(RectMm {
@@ -591,9 +609,9 @@ impl PrintCreatorView {
         if self.job.photos.is_empty() {
             let empty = v_flex().gap_2().child(self.help_text(
                 if IS_WEB {
-                    "Import photos or drag them onto the page. Dropping a folder adds every supported image inside it."
+                    tr!("Import photos or drag them onto the page. Dropping a folder adds every supported image inside it.")
                 } else {
-                    "Add photos, or drop image files or folders anywhere in the window."
+                    tr!("Add photos, or drop image files or folders anywhere in the window.")
                 },
                 cx,
             ));
@@ -640,13 +658,13 @@ impl PrintCreatorView {
                     Button::new("web-clear-all-2")
                         .ghost()
                         .small()
-                        .label("Clear all")
+                        .label(tr!("Clear all"))
                         .on_click(cx.listener(|this, _, _window, cx| {
                             crate::web_assets::clear();
                             this.job.photos.clear();
                             this.photo_uis.clear();
                             this.selected_photo_id = None;
-                            this.set_status("All photos cleared", false);
+                            this.set_status(tr!("All photos cleared"), false);
                             cx.notify();
                         })),
                 ),
@@ -663,10 +681,10 @@ impl PrintCreatorView {
 
         let mut editor = v_flex()
             .gap_3()
-            .child(div().font_medium().child("Selected photo"))
+            .child(div().font_medium().child(tr!("Selected photo")))
             .child(
                 Form::new().child(
-                    Field::new().label("Copies").child(
+                    Field::new().label(tr!("Copies")).child(
                         NumberInput::new(&ui.copies)
                             .small()
                             .accessibility_label("Copies of this photo"),
@@ -682,7 +700,7 @@ impl PrintCreatorView {
                             .ghost()
                             .small()
                             .icon(IconName::RotateCcw)
-                            .label("Rotate left")
+                            .label(tr!("Rotate left"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if let Some(i) = this.photo_index(ui_id) {
                                     this.job.photos[i].rotation -= 90;
@@ -695,7 +713,7 @@ impl PrintCreatorView {
                             .ghost()
                             .small()
                             .icon(IconName::RotateCw)
-                            .label("Rotate right")
+                            .label(tr!("Rotate right"))
                             .on_click(cx.listener(move |this, _, _, cx| {
                                 if let Some(i) = this.photo_index(ui_id) {
                                     this.job.photos[i].rotation += 90;
@@ -715,7 +733,7 @@ impl PrintCreatorView {
                     .gap_3()
                     .child(
                         Checkbox::new(("flip-h", ui_id))
-                            .label("Flip horizontal")
+                            .label(tr!("Flip horizontal"))
                             .checked(photo.flip_h)
                             .on_change(cx.listener(move |this, checked, _, cx| {
                                 if let Some(i) = this.photo_index(ui_id) {
@@ -726,7 +744,7 @@ impl PrintCreatorView {
                     )
                     .child(
                         Checkbox::new(("flip-v", ui_id))
-                            .label("Flip vertical")
+                            .label(tr!("Flip vertical"))
                             .checked(photo.flip_v)
                             .on_change(cx.listener(move |this, checked, _, cx| {
                                 if let Some(i) = this.photo_index(ui_id) {
@@ -737,9 +755,9 @@ impl PrintCreatorView {
                     ),
             )
             .child(
-                Field::new().label("Image placement").child(
+                Field::new().label(tr!("Image placement")).child(
                     RadioGroup::horizontal(("crop-mode", ui_id))
-                        .children(["Fill / crop", "Fit / no crop"])
+                        .children([tr!("Fill / crop"), tr!("Fit / no crop")])
                         .selected_index(Some(match photo.crop.mode {
                             CropMode::Fill => 0,
                             CropMode::Fit => 1,
@@ -760,25 +778,25 @@ impl PrintCreatorView {
 
         if no_crop {
             editor = editor.child(self.help_text(
-                "Global no-crop is on, so this photo fits entirely inside its frame.",
+                tr!("Global no-crop is on, so this photo fits entirely inside its frame."),
                 cx,
             ));
         } else if photo.crop.mode == CropMode::Fill {
             editor = editor
                 .child(self.slider_row(
-                    "Zoom",
+                    tr!("Zoom"),
                     &ui.zoom.clone(),
                     format!("{:.2}×", photo.crop.zoom),
                     cx,
                 ))
                 .child(self.slider_row(
-                    "Crop X",
+                    tr!("Crop X"),
                     &ui.focal_x.clone(),
                     format!("{}%", (photo.crop.focal_x * 100.0).round()),
                     cx,
                 ))
                 .child(self.slider_row(
-                    "Crop Y",
+                    tr!("Crop Y"),
                     &ui.focal_y.clone(),
                     format!("{}%", (photo.crop.focal_y * 100.0).round()),
                     cx,
@@ -788,7 +806,7 @@ impl PrintCreatorView {
         editor = editor.child(
             Form::new().child(
                 Field::new()
-                    .label("Custom caption")
+                    .label(tr!("Custom caption"))
                     .child(Input::new(&ui.caption).small()),
             ),
         );
@@ -798,8 +816,8 @@ impl PrintCreatorView {
                 .ghost()
                 .small()
                 .icon(IconName::ArrowUp)
-                .label("Move up")
-                .tooltip("Move this photo earlier in the layout")
+                .label(tr!("Move up"))
+                .tooltip(tr!("Move this photo earlier in the layout"))
                 .disabled(ix == 0)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(i) = this.photo_index(ui_id) {
@@ -812,8 +830,8 @@ impl PrintCreatorView {
                 .ghost()
                 .small()
                 .icon(IconName::ArrowDown)
-                .label("Move down")
-                .tooltip("Move this photo later in the layout")
+                .label(tr!("Move down"))
+                .tooltip(tr!("Move this photo later in the layout"))
                 .disabled(ix + 1 >= self.job.photos.len())
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(i) = this.photo_index(ui_id) {
@@ -826,7 +844,7 @@ impl PrintCreatorView {
                 .outline()
                 .small()
                 .icon(IconName::X)
-                .label("Remove")
+                .label(tr!("Remove"))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(i) = this.photo_index(ui_id) {
                         this.remove_photo(i, cx);
@@ -839,7 +857,7 @@ impl PrintCreatorView {
     fn render_captions_section(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut section = v_flex().gap_3().child(
             Form::new().child(
-                Field::new().label("Captions").child(
+                Field::new().label(tr!("Captions")).child(
                     Select::new(&self.sel_caption_kind)
                         .small()
                         .accessibility_label("Caption type"),
@@ -849,7 +867,7 @@ impl PrintCreatorView {
         if self.job.caption.kind == CaptionType::Custom {
             section = section
                 .child(Form::new().child(
-                    Field::new().label("Custom text").child(
+                    Field::new().label(tr!("Custom text")).child(
                         Input::new(&self.in_caption_custom).small(),
                     ),
                 ))
@@ -861,7 +879,7 @@ impl PrintCreatorView {
         section = section
             .child(
                 Form::new().child(
-                    Field::new().label("Font family").child(
+                    Field::new().label(tr!("Font family")).child(
                         h_flex()
                             .gap_2()
                             .child(
@@ -875,7 +893,7 @@ impl PrintCreatorView {
                                 let mut b = Button::new("choose-font")
                                     .outline()
                                     .small()
-                                    .label("Choose font…")
+                                    .label(tr!("Choose font…"))
                                     .on_click(cx.listener(|this, _, window, cx| {
                                         #[cfg(not(target_arch = "wasm32"))]
                                         this.start_dialog(DialogKind::FontFile, window, cx);
@@ -893,7 +911,7 @@ impl PrintCreatorView {
             )
             .child(
                 Form::new().child(
-                    Field::new().label("Font size").child(
+                    Field::new().label(tr!("Font size")).child(
                         NumberInput::new(&self.in_caption_size)
                             .small()
                             .accessibility_label("Caption font size in centimeters")
@@ -908,12 +926,12 @@ impl PrintCreatorView {
             );
         section = section.child(
             Field::new()
-                .label("Caption color")
+                .label(tr!("Caption color"))
                 .child(ColorPicker::new(&self.color_caption))
                 .into_any_element(),
         );
         section = section.child(self.slider_row(
-            "Backdrop",
+            tr!("Backdrop"),
             &self.slider_backdrop.clone(),
             format!(
                 "{}%",
@@ -922,8 +940,8 @@ impl PrintCreatorView {
             cx,
         ));
         if let Some(font_file) = &self.job.caption.font_file {
-            section =
-                section.child(self.help_text(&format!("Font file: {}", font_file.display()), cx));
+            section = section
+                .child(self.help_text(&trf!("Font file: {path}", path = font_file.display()), cx));
         }
         section.into_any_element()
     }
@@ -933,7 +951,7 @@ impl PrintCreatorView {
             .gap_3()
             .child(Form::new().child(
                 Field::new()
-                    .label("Save current settings as a preset")
+                    .label(tr!("Save current settings as a preset"))
                     .child(
                         h_flex()
                             .gap_2()
@@ -947,7 +965,7 @@ impl PrintCreatorView {
                                 Button::new("save-preset")
                                     .outline()
                                     .small()
-                                    .label("Save preset")
+                                    .label(tr!("Save preset"))
                                     .disabled(self.preset_name.trim().is_empty())
                                     .on_click(cx.listener(|this, _, _, cx| this.save_preset(cx))),
                             ),
@@ -955,7 +973,7 @@ impl PrintCreatorView {
             ))
             .child(
                 Checkbox::new("save-preset-default")
-                    .label("Make it the default profile")
+                    .label(tr!("Make it the default profile"))
                     .checked(self.save_preset_default)
                     .on_change(cx.listener(|this, checked, _, cx| {
                         this.save_preset_default = *checked;
@@ -964,14 +982,14 @@ impl PrintCreatorView {
             )
             .child(self.help_text(
                 &format!(
-                    "The default profile is loaded when Print Creator starts. Stored in {}.",
-                    PresetStore::storage_description()
+                    "The default profile is loaded when Print Creator starts. Stored in {location}.",
+                    location = PresetStore::storage_description()
                 ),
                 cx,
             ));
 
         if self.presets.presets.is_empty() {
-            section = section.child(self.help_text("No saved presets yet.", cx));
+            section = section.child(self.help_text(tr!("No saved presets yet."), cx));
         } else {
             let mut list = v_flex().gap_1().w_full();
             for preset in self.presets.presets.clone() {
@@ -986,41 +1004,54 @@ impl PrintCreatorView {
                         .items_center()
                         .child(
                             div().flex_1().min_w_0().child(
-                                Button::new((ElementId::from("preset-load"), SharedString::from(load_id.clone())))
-                                    .ghost()
-                                    .small()
-                                    .w_full()
-                                    .label(name.clone())
-                                    .tooltip("Load this preset")
-                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                Button::new((
+                                    ElementId::from("preset-load"),
+                                    SharedString::from(load_id.clone()),
+                                ))
+                                .ghost()
+                                .small()
+                                .w_full()
+                                .label(name.clone())
+                                .tooltip(tr!("Load this preset"))
+                                .on_click(cx.listener(
+                                    move |this, _, window, cx| {
                                         this.load_preset(&load_id, window, cx)
-                                    })),
+                                    },
+                                )),
                             ),
                         )
                         .child(
-                            Button::new((ElementId::from("preset-default"), SharedString::from(default_id.clone())))
-                                .ghost()
-                                .small()
-                                .icon(IconName::Star)
-                                .toggled(is_default)
-                                .tooltip(if is_default {
-                                    "Default profile (click to unset)"
-                                } else {
-                                    "Set as default profile"
-                                })
-                                .on_click(cx.listener(move |this, _, _, cx| {
-                                    this.toggle_preset_default(&default_id, cx)
-                                })),
+                            Button::new((
+                                ElementId::from("preset-default"),
+                                SharedString::from(default_id.clone()),
+                            ))
+                            .ghost()
+                            .small()
+                            .icon(IconName::Star)
+                            .toggled(is_default)
+                            .tooltip(if is_default {
+                                tr!("Default profile (click to unset)")
+                            } else {
+                                tr!("Set as default profile")
+                            })
+                            .on_click(cx.listener(
+                                move |this, _, _, cx| this.toggle_preset_default(&default_id, cx),
+                            )),
                         )
                         .child(
-                            Button::new((ElementId::from("preset-delete"), SharedString::from(delete_id.clone())))
-                                .ghost()
-                                .small()
-                                .icon(IconName::X)
-                                .tooltip("Delete this preset")
-                                .on_click(cx.listener(move |this, _, _, cx| {
+                            Button::new((
+                                ElementId::from("preset-delete"),
+                                SharedString::from(delete_id.clone()),
+                            ))
+                            .ghost()
+                            .small()
+                            .icon(IconName::X)
+                            .tooltip(tr!("Delete this preset"))
+                            .on_click(
+                                cx.listener(move |this, _, _, cx| {
                                     this.delete_preset(&delete_id, cx)
-                                })),
+                                }),
+                            ),
                         ),
                 );
             }
@@ -1044,7 +1075,7 @@ impl PrintCreatorView {
     fn render_output_section_desktop(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut section = v_flex().gap_3().child(
             Form::new().child(
-                Field::new().label("Destination type").child(
+                Field::new().label(tr!("Destination type")).child(
                     Select::new(&self.sel_output_target)
                         .small()
                         .accessibility_label("Destination type"),
@@ -1080,7 +1111,7 @@ impl PrintCreatorView {
                                     Button::new("browse-output")
                                         .outline()
                                         .small()
-                                        .label("Browse…")
+                                        .label(tr!("Browse…"))
                                         .disabled(self.dialog_pending)
                                         .on_click(cx.listener(move |this, _, window, cx| {
                                             this.start_dialog(
@@ -1105,7 +1136,7 @@ impl PrintCreatorView {
                         Button::new("use-documents")
                             .ghost()
                             .small()
-                            .label("Use Documents")
+                            .label(tr!("Use Documents"))
                             .on_click(cx.listener(move |this, _, window, cx| {
                                 this.job.output.path = if is_pdf {
                                     paths::default_pdf_path()
@@ -1128,9 +1159,9 @@ impl PrintCreatorView {
                     )
                     .child(self.help_text(
                         if is_pdf {
-                            "Multipage PDF (one file)"
+                            tr!("Multipage PDF (one file)")
                         } else {
-                            "One page-0001 file per sheet"
+                            tr!("One page-0001 file per sheet")
                         },
                         cx,
                     )),
@@ -1149,19 +1180,19 @@ impl PrintCreatorView {
                             div()
                                 .text_sm()
                                 .text_color(cx.theme().warning)
-                                .child("Choose a destination to export"),
+                                .child(tr!("Choose a destination to export")),
                         ),
                 );
             }
         } else {
             section = section
                 .child(Form::new().child(
-                    Field::new().label("Printer name").child(
+                    Field::new().label(tr!("Printer name")).child(
                         Input::new(&self.in_printer).small(),
                     ),
                 ))
                 .child(self.help_text(
-                    "Blank uses the system default printer. Sends a temporary PDF to CUPS; no PDF file is saved.",
+                    tr!("Blank uses the system default printer. Sends a temporary PDF to CUPS; no PDF file is saved."),
                     cx,
                 ));
         }
@@ -1172,7 +1203,7 @@ impl PrintCreatorView {
         ) {
             section = section.child(
                 Form::new().child(
-                    Field::new().label("Page image format").child(
+                    Field::new().label(tr!("Page image format")).child(
                         Select::new(&self.sel_image_format)
                             .small()
                             .accessibility_label("Page image format"),
@@ -1180,8 +1211,8 @@ impl PrintCreatorView {
                 ),
             );
             if self.job.output.image_format != ImageFormat::Jpeg {
-                section =
-                    section.child(self.help_text("PNG and TIFF page images are lossless.", cx));
+                section = section
+                    .child(self.help_text(tr!("PNG and TIFF page images are lossless."), cx));
             }
         }
 
@@ -1198,7 +1229,7 @@ impl PrintCreatorView {
             section = section
                 .child(
                     Checkbox::new("preserve-quality")
-                        .label("Preserve source image pixels")
+                        .label(tr!("Preserve source image pixels"))
                         .checked(self.job.output.preserve_original_quality)
                         .on_change(cx.listener(|this, checked, _, cx| {
                             this.job.output.preserve_original_quality = *checked;
@@ -1206,13 +1237,13 @@ impl PrintCreatorView {
                         })),
                 )
                 .child(self.help_text(
-                    "Embed photos at their original resolution (lossless PDF, larger file). Cropping still happens in PDF geometry.",
+                    tr!("Embed photos at their original resolution (lossless PDF, larger file). Cropping still happens in PDF geometry."),
                     cx,
                 ));
         }
         if show_jpeg_quality {
             section = section.child(self.slider_row(
-                "JPEG quality",
+                tr!("JPEG quality"),
                 &self.slider_jpeg.clone(),
                 format!("{}%", self.job.output.jpeg_quality),
                 cx,
@@ -1223,7 +1254,7 @@ impl PrintCreatorView {
                 .child(
                     Form::new().child(
                         Field::new()
-                            .label("If the destination already exists")
+                            .label(tr!("If the destination already exists"))
                             .child(
                                 Select::new(&self.sel_conflict)
                                     .small()
@@ -1232,12 +1263,12 @@ impl PrintCreatorView {
                     ),
                 )
                 .child(self.help_text(
-                    "Rename keeps existing files and adds -1, -2, … to the new export's name.",
+                    tr!("Rename keeps existing files and adds -1, -2, … to the new export's name."),
                     cx,
                 ))
                 .child(
                     Checkbox::new("open-folder")
-                        .label("Open destination folder after export")
+                        .label(tr!("Open destination folder after export"))
                         .checked(self.job.output.open_folder)
                         .on_change(cx.listener(|this, checked, _, cx| {
                             this.job.output.open_folder = *checked;
@@ -1252,7 +1283,7 @@ impl PrintCreatorView {
     fn render_output_section_web(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let mut section = v_flex().gap_3().child(
             Checkbox::new("web-preserve")
-                .label("Preserve source pixels (lossless PDF)")
+                .label(tr!("Preserve source pixels (lossless PDF)"))
                 .checked(self.job.output.preserve_original_quality)
                 .on_change(cx.listener(|this, checked, _, cx| {
                     this.job.output.preserve_original_quality = *checked;
@@ -1268,7 +1299,7 @@ impl PrintCreatorView {
                     cx,
                 ))
                 .child(self.slider_row(
-                    "JPEG quality",
+                    tr!("JPEG quality"),
                     &self.slider_jpeg.clone(),
                     format!("{}%", self.job.output.jpeg_quality),
                     cx,
@@ -1278,12 +1309,12 @@ impl PrintCreatorView {
             .child(
                 Form::new().child(
                     Field::new()
-                        .label("Filename")
+                        .label(tr!("Filename"))
                         .child(Input::new(&self.in_output_path).small()),
                 ),
             )
             .child(self.help_text(
-                "Photos and PDFs stay in your browser; nothing is uploaded.",
+                tr!("Photos and PDFs stay in your browser; nothing is uploaded."),
                 cx,
             ));
         section.into_any_element()
@@ -1291,20 +1322,27 @@ impl PrintCreatorView {
 
     fn render_preview(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let pages = self.job.page_count();
-        let page_info = format!(
-            "{} · {:.2} × {:.2} cm",
-            page_preset_name(self.job.page),
-            self.job.page.width_mm / 10.0,
-            self.job.page.height_mm / 10.0
+        let page_info = trf!(
+            "{preset} · {width} × {height} cm",
+            preset = page_preset_name(self.job.page),
+            width = format!("{:.2}", self.job.page.width_mm / 10.0),
+            height = format!("{:.2}", self.job.page.height_mm / 10.0)
         );
         let area_text = match preview_layout_area(self.job.page, &self.job.layout) {
-            Some(area) => format!(
-                " · layout area {:.2} × {:.2} cm",
-                area.width / 10.0,
-                area.height / 10.0
+            Some(area) => trf!(
+                " · layout area {width} × {height} cm",
+                width = format!("{:.2}", area.width / 10.0),
+                height = format!("{:.2}", area.height / 10.0)
             ),
             None => match &self.job.layout {
-                Layout::Template { slots, .. } => format!(" · {} template frames", slots.len()),
+                Layout::Template { slots, .. } => crate::i18n::fill(
+                    trn!(
+                        " · {count} template frame",
+                        " · {count} template frames",
+                        slots.len() as u64
+                    ),
+                    &[("count", slots.len().to_string())],
+                ),
                 _ => String::new(),
             },
         };
@@ -1315,7 +1353,7 @@ impl PrintCreatorView {
             .px_4()
             .pt_3()
             .pb_2()
-            .child(div().font_medium().child("Print preview"))
+            .child(div().font_medium().child(tr!("Print preview")))
             .child(
                 div()
                     .text_sm()
@@ -1339,7 +1377,11 @@ impl PrintCreatorView {
                 div()
                     .text_sm()
                     .text_color(cx.theme().muted_foreground)
-                    .child(format!("Page {} of {pages}", self.preview_page + 1)),
+                    .child(trf!(
+                        "Page {current} of {pages}",
+                        current = self.preview_page + 1,
+                        pages = pages
+                    )),
             );
         }
 
@@ -1405,7 +1447,7 @@ impl PrintCreatorView {
                     div()
                         .text_sm()
                         .text_color(cx.theme().muted_foreground)
-                        .child("Rendering preview…"),
+                        .child(tr!("Rendering preview…")),
                 )
                 .into_any_element()
         } else {
@@ -1420,14 +1462,14 @@ impl PrintCreatorView {
                         .size(px(40.0))
                         .text_color(cx.theme().muted_foreground),
                 )
-                .child(div().font_medium().child("No photos yet"))
+                .child(div().font_medium().child(tr!("No photos yet")))
                 .child(
                     div()
                         .text_sm()
                         .text_color(cx.theme().muted_foreground)
                         .text_center()
                         .child(
-                            "Add photos to build your print layout. You can also drop image files or folders anywhere in the window.",
+                            tr!("Add photos to build your print layout. You can also drop image files or folders anywhere in the window."),
                         ),
                 )
                 .child(
@@ -1435,7 +1477,7 @@ impl PrintCreatorView {
                         .primary()
                         .small()
                         .icon(IconName::Plus)
-                        .label("Add photos…")
+                        .label(tr!("Add photos…"))
                         .on_click(cx.listener(|this, _, window, cx| {
                             this.pick_photos(window, cx)
                         })),
@@ -1483,19 +1525,19 @@ impl PrintCreatorView {
                             .items_center()
                             .gap_1()
                             .child(div().size_2().rounded_full().bg(cx.theme().primary))
-                            .child("Paper edge"),
+                            .child(tr!("Paper edge")),
                     )
                     .child(
                         h_flex()
                             .items_center()
                             .gap_1()
                             .child(div().size_2().rounded_full().bg(cx.theme().warning))
-                            .child("Image frames"),
+                            .child(tr!("Image frames")),
                     )
                     .child(
                         div()
                             .text_color(cx.theme().muted_foreground)
-                            .child("Guides aren't printed"),
+                            .child(tr!("Guides aren't printed")),
                     ),
             );
         }
@@ -1516,7 +1558,7 @@ impl PrintCreatorView {
                     .bg(cx.theme().popover)
                     .text_xs()
                     .child(Spinner::new().xsmall())
-                    .child("Updating preview"),
+                    .child(tr!("Updating preview")),
             );
         }
 
@@ -1556,16 +1598,24 @@ impl PrintCreatorView {
             right = right.child(
                 div()
                     .text_color(cx.theme().muted_foreground)
-                    .child("Private · Local processing"),
+                    .child(tr!("Private · Local processing")),
             );
         }
         right = right
             .child(div().text_color(cx.theme().muted_foreground).child(format!(
-                "{} page{} · {} image{}",
-                self.job.page_count(),
-                if self.job.page_count() == 1 { "" } else { "s" },
-                images,
-                if images == 1 { "" } else { "s" }
+                "{} · {}",
+                crate::i18n::fill(
+                    trn!(
+                        "{count} page",
+                        "{count} pages",
+                        self.job.page_count() as u64
+                    ),
+                    &[("count", self.job.page_count().to_string())]
+                ),
+                crate::i18n::fill(
+                    trn!("{count} image", "{count} images", images as u64),
+                    &[("count", images.to_string())]
+                )
             )))
             .child(
                 div()
@@ -1646,53 +1696,58 @@ impl Render for PrintCreatorView {
 
         let page_summary = page_preset_name(self.job.page);
         let layout_summary = match &self.job.layout {
-            Layout::Grid { rows, columns, .. } => format!("Grid {rows}×{columns}"),
+            Layout::Grid { rows, columns, .. } => {
+                trf!("Grid {rows}×{columns}", rows = rows, columns = columns)
+            }
             Layout::Adaptive {
                 photos_per_page, ..
             } => {
-                format!("Adaptive · {photos_per_page} per page")
+                trf!("Adaptive · {count} per page", count = photos_per_page)
             }
             Layout::Template { name, .. } => {
                 if name.is_empty() {
-                    "digiKam template".to_string()
+                    tr!("digiKam template").to_string()
                 } else {
                     name.clone()
                 }
             }
         };
-        let photos_summary = format!(
-            "{} photo{}",
-            self.job.photos.len(),
-            if self.job.photos.len() == 1 { "" } else { "s" }
+        let photos_summary = crate::i18n::fill(
+            trn!(
+                "{count} photo",
+                "{count} photos",
+                self.job.photos.len() as u64
+            ),
+            &[("count", self.job.photos.len().to_string())],
         );
         let captions_summary = match self.job.caption.kind {
             CaptionType::None => "Off".to_string(),
-            CaptionType::Filename => "Filename".to_string(),
-            CaptionType::DateTime => "EXIF date/time".to_string(),
-            CaptionType::Comment => "EXIF comment".to_string(),
-            CaptionType::Custom => "Custom text".to_string(),
+            CaptionType::Filename => tr!("Filename").to_string(),
+            CaptionType::DateTime => tr!("EXIF date/time").to_string(),
+            CaptionType::Comment => tr!("EXIF comment").to_string(),
+            CaptionType::Custom => tr!("Custom text").to_string(),
         };
         let output_summary = if IS_WEB {
-            "PDF download".to_string()
+            tr!("PDF download").to_string()
         } else {
             output_target_name(self.job.output.target).to_string()
         };
 
-        let page_title = self.section_title("Page", &page_summary, cx);
-        let layout_title = self.section_title("Layout", &layout_summary, cx);
-        let photos_title = self.section_title("Photos", &photos_summary, cx);
-        let captions_title = self.section_title("Captions", &captions_summary, cx);
-        let output_title = self.section_title("Output", &output_summary, cx);
+        let page_title = self.section_title(tr!("Page"), &page_summary, cx);
+        let layout_title = self.section_title(tr!("Layout"), &layout_summary, cx);
+        let photos_title = self.section_title(tr!("Photos"), &photos_summary, cx);
+        let captions_title = self.section_title(tr!("Captions"), &captions_summary, cx);
+        let output_title = self.section_title(tr!("Output"), &output_summary, cx);
         let presets_content = self.render_presets_section(cx);
         let presets_summary = match &self.presets.default_name {
-            Some(name) => format!(
-                "{} saved · default “{}”",
-                self.presets.presets.len(),
-                name
+            Some(name) => trf!(
+                "{count} saved · default “{name}”",
+                count = self.presets.presets.len(),
+                name = name
             ),
-            None => format!("{} saved", self.presets.presets.len()),
+            None => trf!("{count} saved", count = self.presets.presets.len()),
         };
-        let presets_title = self.section_title("Presets", &presets_summary, cx);
+        let presets_title = self.section_title(tr!("Presets"), &presets_summary, cx);
 
         let open = [
             self.open_sections.contains(&0),
@@ -1717,7 +1772,11 @@ impl Render for PrintCreatorView {
                     .child(captions_content)
             })
             .item(move |item| item.title(output_title).open(open[4]).child(output_content))
-            .item(move |item| item.title(presets_title).open(open[5]).child(presets_content));
+            .item(move |item| {
+                item.title(presets_title)
+                    .open(open[5])
+                    .child(presets_content)
+            });
 
         let sidebar = div()
             .id("inspector-scroll")
@@ -1748,7 +1807,7 @@ impl Render for PrintCreatorView {
                     let selections = paths.paths().to_vec();
                     if selections.is_empty() {
                         this.set_status(
-                            "Drop local image files or folders (file paths are required)",
+                            tr!("Drop local image files or folders (file paths are required)"),
                             true,
                         );
                         cx.notify();
