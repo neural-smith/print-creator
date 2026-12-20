@@ -505,6 +505,46 @@ fn labeled_items(pairs: &[(&str, &str)]) -> Vec<LabeledItem> {
         .collect()
 }
 
+fn appearance_items() -> Vec<LabeledItem> {
+    labeled_items(&[
+        (Appearance::System.label(), "system"),
+        (Appearance::Dark.label(), "dark"),
+        (Appearance::Light.label(), "light"),
+    ])
+}
+
+fn caption_kind_items() -> Vec<LabeledItem> {
+    labeled_items(&[
+        (tr!("No captions"), "none"),
+        (tr!("Filename"), "filename"),
+        (tr!("EXIF date/time"), "datetime"),
+        (tr!("EXIF comment"), "comment"),
+        (tr!("Custom text"), "custom"),
+    ])
+}
+
+fn output_target_items() -> Vec<LabeledItem> {
+    labeled_items(&[
+        (output_target_name(OutputTarget::Pdf), "pdf"),
+        (output_target_name(OutputTarget::Images), "images"),
+        (output_target_name(OutputTarget::Gimp), "gimp"),
+        (output_target_name(OutputTarget::Printer), "printer"),
+    ])
+}
+
+fn image_format_items() -> Vec<LabeledItem> {
+    labeled_items(&[("PNG", "png"), ("JPEG", "jpeg"), ("TIFF", "tiff")])
+}
+
+fn conflict_items() -> Vec<LabeledItem> {
+    labeled_items(&[
+        (tr!("Overwrite"), "overwrite"),
+        (tr!("Skip existing"), "skip"),
+        (tr!("Rename"), "rename"),
+        (tr!("Error"), "error"),
+    ])
+}
+
 fn language_items() -> Vec<LabeledItem> {
     let mut items = vec![LabeledItem {
         label: SharedString::from(crate::tr!("Follow system")),
@@ -684,11 +724,7 @@ impl PrintCreatorView {
         let appearance = Appearance::System;
         let sel_appearance = cx.new(|cx| {
             SelectState::new(
-                SearchableVec::new(labeled_items(&[
-                    (Appearance::System.label(), "system"),
-                    (Appearance::Dark.label(), "dark"),
-                    (Appearance::Light.label(), "light"),
-                ])),
+                SearchableVec::new(appearance_items()),
                 Some(IndexPath::default().row(0)),
                 window,
                 cx,
@@ -741,13 +777,7 @@ impl PrintCreatorView {
         });
         let sel_caption_kind = cx.new(|cx| {
             SelectState::new(
-                SearchableVec::new(labeled_items(&[
-                    (tr!("No captions"), "none"),
-                    ("Filename", "filename"),
-                    (tr!("EXIF date/time"), "datetime"),
-                    (tr!("EXIF comment"), "comment"),
-                    (tr!("Custom text"), "custom"),
-                ])),
+                SearchableVec::new(caption_kind_items()),
                 Some(IndexPath::default().row(0)),
                 window,
                 cx,
@@ -755,12 +785,7 @@ impl PrintCreatorView {
         });
         let sel_output_target = cx.new(|cx| {
             SelectState::new(
-                SearchableVec::new(labeled_items(&[
-                    (output_target_name(OutputTarget::Pdf), "pdf"),
-                    (output_target_name(OutputTarget::Images), "images"),
-                    (output_target_name(OutputTarget::Gimp), "gimp"),
-                    (output_target_name(OutputTarget::Printer), "printer"),
-                ])),
+                SearchableVec::new(output_target_items()),
                 Some(IndexPath::default().row(0)),
                 window,
                 cx,
@@ -768,11 +793,7 @@ impl PrintCreatorView {
         });
         let sel_image_format = cx.new(|cx| {
             SelectState::new(
-                SearchableVec::new(labeled_items(&[
-                    ("PNG", "png"),
-                    ("JPEG", "jpeg"),
-                    ("TIFF", "tiff"),
-                ])),
+                SearchableVec::new(image_format_items()),
                 Some(IndexPath::default().row(0)),
                 window,
                 cx,
@@ -780,12 +801,7 @@ impl PrintCreatorView {
         });
         let sel_conflict = cx.new(|cx| {
             SelectState::new(
-                SearchableVec::new(labeled_items(&[
-                    (tr!("Overwrite"), "overwrite"),
-                    (tr!("Skip existing"), "skip"),
-                    (tr!("Rename"), "rename"),
-                    (tr!("Error"), "error"),
-                ])),
+                SearchableVec::new(conflict_items()),
                 // Matches the model's safe default (see model::Output).
                 Some(IndexPath::default().row(2)),
                 window,
@@ -1334,17 +1350,18 @@ impl PrintCreatorView {
     /// fixed select item labels and input placeholders. Strings rendered each
     /// frame (labels, titles, help text, status) update automatically.
     fn refresh_translations(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // Retained select labels are English captured at construction time;
+        // rebuild every one in the new language (values are preserved).
         reset_labeled_select(&self.sel_language, language_items(), window, cx);
-        reset_labeled_select(
-            &self.sel_appearance,
-            labeled_items(&[
-                (Appearance::System.label(), "system"),
-                (Appearance::Dark.label(), "dark"),
-                (Appearance::Light.label(), "light"),
-            ]),
-            window,
-            cx,
-        );
+        reset_labeled_select(&self.sel_appearance, appearance_items(), window, cx);
+        reset_labeled_select(&self.sel_caption_kind, caption_kind_items(), window, cx);
+        reset_labeled_select(&self.sel_output_target, output_target_items(), window, cx);
+        reset_labeled_select(&self.sel_image_format, image_format_items(), window, cx);
+        reset_labeled_select(&self.sel_conflict, conflict_items(), window, cx);
+        // The status line is a resolved string from a past event; it cannot be
+        // retranslated retroactively, so fall back to the localized idle hint.
+        self.status = self.idle_status();
+        self.status_is_error = false;
         let mut placeholders: Vec<(Entity<InputState>, SharedString)> = vec![
             (self.in_preset_name.clone(), tr!("Preset name").into()),
             (
@@ -1363,6 +1380,17 @@ impl PrintCreatorView {
         }
         for (entity, text) in placeholders {
             entity.update(cx, |state, cx| state.set_placeholder(text, window, cx));
+        }
+    }
+
+    /// Localized status when there is nothing transient to report.
+    fn idle_status(&self) -> String {
+        if !self.job.photos.is_empty() {
+            tr!("Ready").to_string()
+        } else if IS_WEB {
+            tr!("Import photos or drag them onto the page").to_string()
+        } else {
+            tr!("Add photos to build your first layout").to_string()
         }
     }
 
