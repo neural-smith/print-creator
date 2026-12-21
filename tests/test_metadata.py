@@ -21,9 +21,9 @@ class MetadataTest(unittest.TestCase):
             appstream = ElementTree.parse(Path(output) / 'org.neural_smith.PrintCreator.metainfo.xml')
             self.assertIn('Name=Print Creator\n', desktop)
             self.assertIn('Exec=print-creator gui\n', desktop)
-            self.assertIn(f'X-PrintCreator-Author={cargo["authors"][0]}\n', desktop)
+            self.assertIn('X-PrintCreator-Author=Neural Smith\n', desktop)
             self.assertEqual(appstream.findtext('name'), 'Print Creator')
-            self.assertEqual(appstream.findtext('developer/name'), cargo['authors'][0].split('<')[0].strip())
+            self.assertEqual(appstream.findtext('developer/name'), 'Neural Smith')
 
 
 if __name__ == '__main__':

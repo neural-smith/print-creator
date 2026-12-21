@@ -5,9 +5,9 @@
   <summary>Arrange photographs for printing and PDF export</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>@LICENSE_XML@</project_license>
-  <developer id="io.github.fptbb">
-    <name>Lucas "fptbb" Oliveira</name>
-    <url>https://github.com/fptbb</url>
+  <developer id="org.neural_smith">
+    <name>Neural Smith</name>
+    <url>https://github.com/neural-smith</url>
   </developer>
   <description>
     <p>Print Creator is a standalone photo print-layout application with PDF export and digiKam-compatible layouts. Arrange images with grids and digiKam-style print templates, adjust rotation and cropping, add captions, and export high-quality multipage PDFs or page images. No digiKam library, photo database, Qt, or KDE installation is needed.</p>

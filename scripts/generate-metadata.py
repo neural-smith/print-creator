@@ -23,14 +23,15 @@ def generate(output: Path) -> list[Path]:
     authors = package.get('authors', [])
     if len(authors) != 1 or not authors[0].strip():
         raise ValueError('Set exactly one nonempty author in Cargo.toml [package].authors')
-    author = authors[0]
+    # The metadata names the organization; the author's own name stays in
+    # the in-app credits.
     name = ' '.join(word.capitalize() for word in package['name'].split('-'))
     fields = {
         '@APP_ID@': APP_ID,
         '@APP_NAME@': name,
         '@BIN_NAME@': package['name'],
-        '@AUTHOR_DESKTOP@': author.replace('\\', '\\\\').replace('\n', ' '),
-        '@AUTHOR_XML@': escape(author_name(author)),
+        '@AUTHOR_DESKTOP@': 'Neural Smith',
+        '@AUTHOR_XML@': 'Neural Smith',
         '@LICENSE_XML@': escape(package['license']),
         '@DESCRIPTION_XML@': escape(package['description']),
     }
